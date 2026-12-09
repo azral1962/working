@@ -1,0 +1,9 @@
+project:
+  type: default
+  output-dir: output
+  render:
+    - "**/*.qmd"
+    - "!output/"
+
+execute:
+  freeze: false

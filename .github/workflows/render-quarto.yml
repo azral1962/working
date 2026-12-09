@@ -1,0 +1,121 @@
+name: Render Quarto on Push
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "output/**"
+      - "README.md"
+      - ".gitignore"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quarto-render-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+
+    env:
+      R_LIBS_USER: ${{ runner.temp }}/r-library
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Quarto & TinyTeX
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: release
+          tinytex: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install jupyter ipykernel
+          fi
+          echo "RETICULATE_PYTHON=$(which python)" >> "$GITHUB_ENV"
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "release"
+          use-public-rspm: true
+
+      - name: Cache R packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.R_LIBS_USER }}
+          key: r-packages-${{ runner.os }}-${{ hashFiles('packages.R') }}
+          restore-keys: |
+            r-packages-${{ runner.os }}-
+
+      - name: Install R dependencies
+        shell: Rscript {0}
+        run: |
+          dir.create(Sys.getenv("R_LIBS_USER"), recursive = TRUE, showWarnings = FALSE)
+          .libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths()))
+          if (file.exists("packages.R")) {
+            source("packages.R")
+          } else {
+            pkgs <- c("knitr", "rmarkdown", "reticulate")
+            to_install <- setdiff(pkgs, rownames(installed.packages()))
+            if (length(to_install) > 0) install.packages(to_install)
+          }
+
+      - name: Render Quarto documents
+        run: |
+          shopt -s globstar nullglob
+          qmd_files=(**/*.qmd)
+          filtered=()
+          for f in "${qmd_files[@]}"; do
+            [[ "$f" == output/* ]] && continue
+            filtered+=("$f")
+          done
+
+          if [ ${#filtered[@]} -eq 0 ]; then
+            echo "No .qmd files found, skipping render."
+            exit 0
+          fi
+
+          echo "Found ${#filtered[@]} .qmd file(s): ${filtered[*]}"
+          rm -rf output
+          quarto render
+
+      - name: Commit and push rendered outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -d output ]; then
+            git add -A output/
+          else
+            git add -A output/ 2>/dev/null || true
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No rendered output changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(quarto): auto-render outputs [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

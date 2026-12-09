@@ -1,0 +1,34 @@
+---
+title: "Contoh Presentasi Quarto"
+author: "azral1962"
+date: today
+format:
+  revealjs:
+    embed-resources: true
+    slide-number: true
+  pptx: default
+---
+
+## Ringkasan
+
+Presentasi ini dirender otomatis oleh GitHub Actions ke format **RevealJS** (`.html`) dan **PowerPoint** (`.pptx`).
+
+## Grafik Python (Jupyter)
+
+```{python}
+import matplotlib.pyplot as plt
+
+x = ["Q1", "Q2", "Q3", "Q4"]
+y = [12, 18, 15, 24]
+
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.bar(x, y, color="#0ea5e9")
+ax.set_title("Contoh Grafik Python (matplotlib)")
+ax.set_ylabel("Nilai")
+plt.tight_layout()
+plt.show()
+```
+
+## Selesai
+
+Ubah atau tambahkan file `.qmd` lalu jalankan `git push` untuk merender ulang secara otomatis.

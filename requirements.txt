@@ -1,0 +1,7 @@
+# Python dependencies for Quarto (Jupyter engine & reticulate)
+# Tambahkan library Python lain yang dibutuhkan di bawah ini
+jupyter>=1.0.0
+ipykernel>=6.0.0
+numpy
+pandas
+matplotlib
