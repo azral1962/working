@@ -1,0 +1,13 @@
+---
+title: "Working — Quarto Workspace"
+format:
+  html:
+    embed-resources: true
+---
+
+Selamat datang di halaman GitHub Pages hasil auto-render Quarto.
+
+## Contoh Dokumen
+
+- [Contoh Laporan (HTML)](examples/laporan.html) | [PDF](examples/laporan.pdf) | [DOCX](examples/laporan.docx)
+- [Contoh Presentasi (RevealJS)](examples/presentasi.html) | [PPTX](examples/presentasi.pptx)

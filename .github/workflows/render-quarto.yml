@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths-ignore:
-      - "output/**"
+      - "docs/**"
       - "README.md"
       - ".gitignore"
   workflow_dispatch:
@@ -84,7 +84,7 @@ jobs:
           qmd_files=(**/*.qmd)
           filtered=()
           for f in "${qmd_files[@]}"; do
-            [[ "$f" == output/* ]] && continue
+            [[ "$f" == docs/* ]] && continue
             filtered+=("$f")
           done
 
@@ -94,18 +94,20 @@ jobs:
           fi
 
           echo "Found ${#filtered[@]} .qmd file(s): ${filtered[*]}"
-          rm -rf output
+          rm -rf docs
           quarto render
+          mkdir -p docs
+          touch docs/.nojekyll
 
       - name: Commit and push rendered outputs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ -d output ]; then
-            git add -A output/
+          if [ -d docs ]; then
+            git add -A docs/
           else
-            git add -A output/ 2>/dev/null || true
+            git add -A docs/ 2>/dev/null || true
           fi
 
           if git diff --cached --quiet; then
