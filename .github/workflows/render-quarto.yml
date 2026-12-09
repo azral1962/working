@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      R_LIBS_USER: ${{ runner.temp }}/r-library
+      R_LIBS_USER: /tmp/r-library
 
     steps:
       - name: Checkout repository
