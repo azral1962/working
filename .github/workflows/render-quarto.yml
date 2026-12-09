@@ -114,7 +114,14 @@ jobs:
             rm -rf _freeze
           fi
           rm -rf docs
-          quarto render
+          if ! quarto render; then
+            echo "=== LaTeX Log Diagnostics ==="
+            for lf in **/*.log; do
+              echo "--- $lf ---"
+              grep -n -C 10 "^!" "$lf" || tail -n 50 "$lf"
+            done
+            exit 1
+          fi
           mkdir -p docs
           touch docs/.nojekyll
 

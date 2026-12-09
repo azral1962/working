@@ -88,7 +88,13 @@ ekstensibilitas (*Skills*, *Rules*, *MCP Servers*, *JSON Hooks*, *Plugins*), dan
 menjalankan aksi pada lapisan eksekusi (*Local Workspace*, *Terminal Sandbox*,
 maupun *Remote Agents* di awan).
 
-![Arsitektur ekosistem Google Antigravity yang memperlihatkan posisi Antigravity CLI (`agy`) terhadap inti agen, lapisan kustomisasi, dan lingkungan eksekusi.](images/agy-ecosystem.jpg){#fig-ecosystem fig-env="figure*" width="6.7in"}
+::: {#fig-ecosystem fig-env="figure*"}
+
+![](images/agy-ecosystem.jpg){width="6.7in"}
+
+Arsitektur ekosistem Google Antigravity yang memperlihatkan posisi Antigravity CLI (agy) terhadap inti agen, lapisan kustomisasi, dan lingkungan eksekusi.
+
+:::
 
 Salah satu komponen arsitektural penting pada inti agen adalah **Orchestrator**
 [@agy_features]. Ketika pengguna memilih mode Orchestrator lewat `/model`, tugas
@@ -117,7 +123,7 @@ yang mendukung mode *inline* maupun *alternate screen* (`altScreenMode`).
    *Vim modal editing*, `@`-mentions, dan tempel media lewat `Ctrl+V`) beserta
    baris status yang dapat dikustomisasi melalui skrip JSON (*statusLine*).
 
-![Anatomi antarmuka Terminal UI (TUI) Antigravity CLI (`agy`) beserta empat zona interaksi utama.](images/agy-tui-interface.jpg){#fig-tui width="3.45in"}
+![Anatomi antarmuka Terminal UI (TUI) Antigravity CLI (agy) beserta empat zona interaksi utama.](images/agy-tui-interface.jpg){#fig-tui width="3.45in"}
 
 # Kapabilitas Utama Antigravity CLI
 
@@ -156,7 +162,7 @@ ditunjukkan pada Algoritma 1 [@agy_best_practices].
 
 ```{=latex}
 \begin{algorithm}[H]
-\caption{Siklus Kerja Agen Terverifikasi di \texttt{agy}.}\label{alg:agy-loop}
+\caption{Siklus Kerja Agen Terverifikasi di agy.}\label{alg:agy-loop}
 \begin{algorithmic}
 \STATE \textbf{Input:} Tugas $T$, ruang kerja $W$, aturan $R$ (\texttt{GEMINI.md})
 \STATE \textbf{Phase 1 --- Explore:} Pindai $W$ dengan \texttt{@}-mentions \& \texttt{/codesearch}
@@ -198,7 +204,13 @@ diilustrasikan pada @fig-multiagent [@agy_features]:
    inspeksi galat konsol/jaringan, audit Lighthouse, *trace* performa, dan
    tangkapan layar.
 
-![Mekanisme orkestrasi multi-agen pada Antigravity CLI meliputi Subagents, Swarm, dan Dynamic Workflows yang bermuara pada panel tinjauan terpadu.](images/agy-multiagent-workflow.jpg){#fig-multiagent fig-env="figure*" width="6.7in"}
+::: {#fig-multiagent fig-env="figure*"}
+
+![](images/agy-multiagent-workflow.jpg){width="6.7in"}
+
+Mekanisme orkestrasi multi-agen pada Antigravity CLI meliputi Subagents, Swarm, dan Dynamic Workflows yang bermuara pada panel tinjauan terpadu.
+
+:::
 
 ## Kontrol Keamanan Berlapis dan Terminal Sandbox
 
@@ -219,7 +231,13 @@ preset izin alat (`strict`, `request-review`, `proceed-in-sandbox`,
 serta aturan eksplisit `allow`, `ask`, dan `deny` pada `settings.json`
 [@agy_cli_ref; @agy_sandbox].
 
-![Spektrum mode eksekusi Antigravity CLI dari kendali penuh manusia hingga otonomi tinggi yang ditopang lapisan keamanan berlapis.](images/agy-execution-modes.jpg){#fig-modes fig-env="figure*" width="6.6in"}
+::: {#fig-modes fig-env="figure*"}
+
+![](images/agy-execution-modes.jpg){width="6.6in"}
+
+Spektrum mode eksekusi Antigravity CLI dari kendali penuh manusia hingga otonomi tinggi yang ditopang lapisan keamanan berlapis.
+
+:::
 
 ## Kustomisasi dan Ekstensibilitas Ekosistem
 
@@ -259,7 +277,13 @@ integrasi lintas lingkungan yang membedakan `agy` [@agy_features; @agy_cli_ref]:
    prompt ke kotak input, dan `agy mic-serve` mengalirkan mikrofon lokal ke sesi
    `agy` pada server jarak jauh lewat SSH.
 
-![Alur integrasi mode headless CI/CD, Remote Control dan Remote Agents, serta interaksi suara lewat jembatan audio SSH pada Antigravity CLI.](images/agy-cicd-remote.jpg){#fig-cicd fig-env="figure*" width="6.7in"}
+::: {#fig-cicd fig-env="figure*"}
+
+![](images/agy-cicd-remote.jpg){width="6.7in"}
+
+Alur integrasi mode headless CI/CD, Remote Control dan Remote Agents, serta interaksi suara lewat jembatan audio SSH pada Antigravity CLI.
+
+:::
 
 ## Manajemen Konteks dan Siklus Hidup Percakapan
 
@@ -280,7 +304,13 @@ Commands*, *Shell Subcommands*, *CLI Startup Flags*, dan *Default Keybindings*
 sedangkan distribusi kuantitatif jumlah perintah pada tiap kategori disajikan
 pada @fig-cmd-stats.
 
-![Taksonomi empat pilar antarmuka perintah pada Antigravity CLI (`agy`).](images/agy-command-taxonomy.jpg){#fig-taxonomy fig-env="figure*" width="6.6in"}
+::: {#fig-taxonomy fig-env="figure*"}
+
+![](images/agy-command-taxonomy.jpg){width="6.6in"}
+
+Taksonomi empat pilar antarmuka perintah pada Antigravity CLI (agy).
+
+:::
 
 ```{python}
 #| label: fig-cmd-stats
@@ -363,7 +393,7 @@ mengaktifkan putaran penalaran mendalam, sementara `/swarm`, `/teamwork`,
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Daftar TUI Slash Commands --- Kategori Perencanaan, Penalaran, dan Multi-Agen}
+\caption{Daftar TUI Slash Commands Kategori Perencanaan, Penalaran, dan Multi-Agen}
 \label{tbl-slash-plan}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.65in}p{0.95in}p{4.25in}@{}}
@@ -395,7 +425,7 @@ pengaman saat mengeksplorasi solusi eksperimental.
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Daftar TUI Slash Commands --- Kategori Manajemen Percakapan dan Sesi}
+\caption{Daftar TUI Slash Commands Kategori Manajemen Percakapan dan Sesi}
 \label{tbl-slash-conv}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.65in}p{1.35in}p{3.85in}@{}}
@@ -427,7 +457,7 @@ perubahan yang dihasilkan agen.
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Daftar TUI Slash Commands --- Kategori Alat Pengembang, Kustomisasi, dan Otomasi}
+\caption{Daftar TUI Slash Commands Kategori Alat Pengembang, Kustomisasi, dan Otomasi}
 \label{tbl-slash-tools}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.85in}p{0.95in}p{4.05in}@{}}
@@ -463,7 +493,7 @@ status, kuota akun, dokumentasi bawaan, dan autentikasi.
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Daftar TUI Slash Commands --- Kategori Konfigurasi, Utilitas Sistem, dan Akun}
+\caption{Daftar TUI Slash Commands Kategori Konfigurasi, Utilitas Sistem, dan Akun}
 \label{tbl-slash-config}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.85in}p{0.95in}p{4.05in}@{}}
@@ -501,7 +531,7 @@ jarak jauh, dan automasi skrip.
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Daftar Subperintah Shell Mandiri (\texttt{agy <subcommand>})}
+\caption{Daftar Subperintah Shell Mandiri Antigravity CLI}
 \label{tbl-subcommands}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.75in}p{5.10in}@{}}
@@ -538,7 +568,7 @@ digunakan sebagai gerbang validasi otomatis pada CI/CD.
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Daftar Flag Baris Perintah (\textit{CLI Startup \& Headless Flags})}
+\caption{Daftar Flag Baris Perintah Startup dan Headless}
 \label{tbl-flags}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{2.05in}p{0.85in}p{3.95in}@{}}
@@ -583,7 +613,7 @@ mengaktifkan penyuntingan modal melalui `"editorMode": "vim"`.
 ```{=latex}
 \begin{table*}[!t]
 \centering
-\caption{Ringkasan Pintasan Papan Ketik Bawaan (\textit{Default Keybindings})}
+\caption{Ringkasan Pintasan Papan Ketik Bawaan Antigravity CLI}
 \label{tbl-keybindings}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.65in}p{1.55in}p{3.65in}@{}}
