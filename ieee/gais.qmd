@@ -435,7 +435,7 @@ sering digunakan saat memindahkan prototipe ke aplikasi produksi.
 \caption{Daftar Perintah dan Metode Inti Google GenAI SDK serta CLI Deployment}
 \label{tab:gais-sdk}
 \renewcommand{\arraystretch}{1.12}
-\begin{tabular}{@{}p{2.25in}p{4.60in}@{}}
+\begin{tabular}{@{}p{2.50in}p{4.35in}@{}}
 \toprule
 \textbf{Perintah / Metode SDK} & \textbf{Penjelasan Fungsi} \\
 \midrule
@@ -523,14 +523,17 @@ class Faktur(BaseModel):
     total: float
 
 client = genai.Client()
-pdf = client.files.upload(file="faktur.pdf")
+pdf = client.files.upload(
+    file="faktur.pdf"
+)
 
 res = client.models.generate_content(
     model="gemini-2.5-flash",
-    contents=[pdf, "Ekstrak isi faktur ini."],
+    contents=[pdf, "Ekstrak faktur ini."],
     config={
         "temperature": 0.0,
-        "response_mime_type": "application/json",
+        "response_mime_type":
+            "application/json",
         "response_schema": Faktur,
     },
 )
@@ -560,15 +563,12 @@ from google import genai
 from google.genai import types
 
 client = genai.Client()
+gs = types.GoogleSearch()
 res = client.models.generate_content(
     model="gemini-2.5-flash",
-    contents="Ringkas fitur terbaru Gemini API.",
+    contents="Fitur terbaru Gemini API.",
     config=types.GenerateContentConfig(
-        tools=[
-            types.Tool(
-                google_search=types.GoogleSearch()
-            )
-        ]
+        tools=[types.Tool(google_search=gs)]
     ),
 )
 print(res.text)
@@ -588,8 +588,15 @@ harus menulis skrip secara manual.
    regresi."`
 3. Model akan menuliskan skrip Python secara otomatis, mengeksekusinya di dalam
    *sandbox*, membaca angka presisi hasil eksekusi (bukan menebak aritmetika),
-   dan mengembalikan hasil analisis beserta grafik. Pada SDK, fitur ini cukup
-   diaktifkan melalui `tools=[types.Tool(code_execution=types.CodeExecution())]`.
+   dan mengembalikan hasil analisis beserta grafik. Pada SDK, fitur ini
+   diaktifkan melalui konfigurasi perangkat berikut:
+
+```python
+ce = types.CodeExecution()
+cfg = types.GenerateContentConfig(
+    tools=[types.Tool(code_execution=ce)]
+)
+```
 
 ## Contoh 4: Tutor Pemrograman & Debugging Waktu Nyata (*Stream Realtime*)
 
@@ -664,7 +671,8 @@ gcloud run deploy gemini-api-svc \
   --source . \
   --region asia-southeast2 \
   --allow-unauthenticated \
-  --set-secrets GEMINI_API_KEY=gemini-key:latest
+  --set-secrets \
+    GEMINI_API_KEY=gemini-key:latest
 ```
 
 Penggunaan `--set-secrets` yang terhubung dengan *Google Cloud Secret Manager*
