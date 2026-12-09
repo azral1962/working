@@ -22,9 +22,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
 
-    env:
-      R_LIBS_USER: /tmp/r-library
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -117,5 +114,5 @@ jobs:
           fi
 
           git commit -m "chore(quarto): auto-render outputs [skip ci]"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
