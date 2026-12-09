@@ -43,13 +43,25 @@ jobs:
             fi
           done
 
-      - name: Set up Quarto & TinyTeX
+      - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           version: release
-          tinytex: true
+          tinytex: false
+
+      - name: Cache TinyTeX
+        id: cache-tinytex
+        uses: actions/cache@v4
+        with:
+          path: ~/.TinyTeX
+          key: tinytex-${{ runner.os }}-v1
+
+      - name: Install TinyTeX
+        run: |
+          if [ "${{ steps.cache-tinytex.outputs.cache-hit }}" != "true" ]; then
+            curl -fsSL "https://yihui.org/tinytex/install-bin-unix.sh" | sh
+          fi
+          echo "$HOME/.TinyTeX/bin/x86_64-linux" >> "$GITHUB_PATH"
 
       - name: Set up Python
         uses: actions/setup-python@v5
