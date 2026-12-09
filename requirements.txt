@@ -2,6 +2,8 @@
 # Tambahkan library Python lain yang dibutuhkan di bawah ini
 jupyter>=1.0.0
 ipykernel>=6.0.0
+nbformat>=4.2.0
 numpy
 pandas
 matplotlib
+plotly
