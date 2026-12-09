@@ -391,10 +391,10 @@ mengaktifkan putaran penalaran mendalam, sementara `/swarm`, `/teamwork`,
 `/agents`, dan `/browser` membuka eksekusi paralel lintas subagen.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Daftar TUI Slash Commands Kategori Perencanaan, Penalaran, dan Multi-Agen}
-\label{tbl-slash-plan}
+\label{tab:slash-plan}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.65in}p{0.95in}p{4.25in}@{}}
 \toprule
@@ -423,10 +423,10 @@ token tetap rendah, sedangkan `/fork` dan `/rewind` bertindak sebagai jaring
 pengaman saat mengeksplorasi solusi eksperimental.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Daftar TUI Slash Commands Kategori Manajemen Percakapan dan Sesi}
-\label{tbl-slash-conv}
+\label{tab:slash-conv}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.65in}p{1.35in}p{3.85in}@{}}
 \toprule
@@ -455,10 +455,10 @@ jadwal otomatis, kendali jarak jauh, serta masukan suara. Melalui `/diff` dan
 perubahan yang dihasilkan agen.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Daftar TUI Slash Commands Kategori Alat Pengembang, Kustomisasi, dan Otomasi}
-\label{tbl-slash-tools}
+\label{tab:slash-tools}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.85in}p{0.95in}p{4.05in}@{}}
 \toprule
@@ -491,10 +491,10 @@ tingkat usaha penalaran (*reasoning effort*), kebijakan izin alat, tampilan
 status, kuota akun, dokumentasi bawaan, dan autentikasi.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Daftar TUI Slash Commands Kategori Konfigurasi, Utilitas Sistem, dan Akun}
-\label{tbl-slash-config}
+\label{tab:slash-config}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.85in}p{0.95in}p{4.05in}@{}}
 \toprule
@@ -529,28 +529,28 @@ administrasi lingkungan, integrasi editor melalui protokol ACP, manajemen daemon
 jarak jauh, dan automasi skrip.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Daftar Subperintah Shell Mandiri Antigravity CLI}
-\label{tbl-subcommands}
+\label{tab:subcommands}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.75in}p{5.10in}@{}}
 \toprule
 \textbf{Subperintah} & \textbf{Penjelasan Fungsi dan Sub-opsi} \\
 \midrule
 \texttt{agy acp} & Menjalankan server stdio \textit{Agent Client Protocol} (ACP) untuk integrasi langsung dengan klien atau editor eksternal. \\
-\texttt{agy agents} (\texttt{agent}) & Menampilkan daftar seluruh agen kustom yang tersedia dan siap dipilih melalui flag \texttt{--agent}. \\
+\texttt{agy agents} (\texttt{agent}) & Menampilkan daftar seluruh agen kustom yang tersedia dan siap dipilih melalui flag \texttt{-{}-agent}. \\
 \texttt{agy changelog} & Mencetak daftar perubahan (\textit{changelog}) dan catatan rilis terbaru Antigravity CLI. \\
 \texttt{agy conversations} & Mengelola riwayat percakapan tersimpan melalui aksi \texttt{list}, \texttt{clean}, dan \texttt{compact}. \\
 \texttt{agy help} & Menampilkan informasi bantuan penggunaan untuk perintah utama maupun subperintah spesifik. \\
 \texttt{agy install} & Mengonfigurasi variabel lingkungan \texttt{PATH} dan pengaturan shell pasca-instalasi. \\
 \texttt{agy mcp} & Mengelola server MCP dari baris perintah melalui sub-aksi \texttt{add}, \texttt{remove}, \texttt{list}, \texttt{enable}, dan \texttt{disable}. \\
 \texttt{agy mic-serve} & Menyajikan aliran mikrofon dari mesin lokal menuju sesi Antigravity CLI yang berjalan pada host lain (misal via SSH). \\
-\texttt{agy models} & Menampilkan daftar model penalaran yang tersedia untuk akun dan dapat dipakai dengan flag \texttt{--model}. \\
+\texttt{agy models} & Menampilkan daftar model penalaran yang tersedia untuk akun dan dapat dipakai dengan flag \texttt{-{}-model}. \\
 \texttt{agy plugin} (\texttt{plugins}) & Mengelola siklus hidup plugin via \texttt{install}, \texttt{uninstall}, \texttt{list}, \texttt{enable}, dan \texttt{disable}. \\
 \texttt{agy remote-control} & Mengelola daemon latar belakang \textit{Remote Control} melalui perintah \texttt{start}, \texttt{status}, dan \texttt{stop}. \\
 \texttt{agy update} & Memperbarui biner Antigravity CLI ke versi rilis terbaru secara otomatis. \\
-\texttt{agy usage} & Menampilkan kuota model tanpa membuka TUI; mendukung \texttt{--json} atau \texttt{--output-format} (\texttt{text}, \texttt{json}, \texttt{stream-json}) untuk skrip. \\
+\texttt{agy usage} & Menampilkan kuota model tanpa membuka TUI; mendukung \texttt{-{}-json} atau \texttt{-{}-output-format} (\texttt{text}, \texttt{json}, \texttt{stream-json}) untuk skrip. \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -566,37 +566,37 @@ memungkinkan keluaran agen langsung diurai oleh perkakas seperti `jq` atau
 digunakan sebagai gerbang validasi otomatis pada CI/CD.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Daftar Flag Baris Perintah Startup dan Headless}
-\label{tbl-flags}
+\label{tab:flags}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{2.05in}p{0.85in}p{3.95in}@{}}
 \toprule
 \textbf{Flag} & \textbf{Bawaan} & \textbf{Penjelasan Fungsi} \\
 \midrule
-\texttt{--mode <mode>} & \texttt{""} & Menetapkan mode eksekusi sesi: \texttt{accept-edits}, \texttt{auto} (butuh terminal sandbox), atau \texttt{plan}. \\
-\texttt{--model <name>} & --- & Memilih model penalaran untuk sesi berjalan (lihat daftar lewat \texttt{agy models}). \\
-\texttt{--effort <level>} & --- & Menetapkan tingkat penalaran (\texttt{none}, \texttt{low}, \texttt{medium}, \texttt{high}, \texttt{xhigh}, \texttt{max}) sesuai dukungan model. \\
-\texttt{--agent <name>} & --- & Memilih definisi agen kustom untuk sesi aktif (lihat \texttt{agy agents}). \\
-\texttt{--add-dir <path>} & \texttt{[]} & Menambahkan direktori tambahan ke workspace (dapat diulang berkali-kali). \\
-\texttt{-c}, \texttt{--continue} & \texttt{false} & Langsung melanjutkan percakapan paling terakhir pada workspace. \\
-\texttt{-r}, \texttt{--conversation}, \texttt{--resume} & --- & Melanjutkan percakapan terdahulu berdasarkan ID percakapan tertentu. \\
-\texttt{-i}, \texttt{--prompt-interactive} & --- & Menjalankan prompt awal secara interaktif lalu meneruskan sesi TUI. \\
-\texttt{-p}, \texttt{--print}, \texttt{--prompt} & --- & Menjalankan satu prompt secara non-interaktif (\textit{headless}), mencetak jawaban, lalu keluar. \\
-\texttt{--output-format <fmt>} & \texttt{text} & Format keluaran mode \textit{print}: \texttt{text}, \texttt{json}, atau \texttt{stream-json}. \\
-\texttt{--input-format <fmt>} & \texttt{text} & Format masukan mode \textit{print}: \texttt{text} atau \texttt{stream-json} (NDJSON per baris dari \texttt{stdin}). \\
-\texttt{--json-schema <schema>} & --- & String atau path berkas JSON Schema untuk memaksa format keluaran terstruktur pada mode \textit{print}. \\
-\texttt{--print-timeout <dur>} & \texttt{0s} & Batas waktu eksekusi mode \textit{print}; \texttt{0} berarti menunggu hingga giliran tuntas. \\
-\texttt{--disable-slash-commands} & \texttt{false} & Menonaktifkan ekspansi \textit{slash command} dan \textit{skill} pada mode \textit{print}. \\
-\texttt{--sandbox} & \texttt{false} & Mengaktifkan pembatasan \textit{terminal sandbox} tingkat sistem operasi. \\
-\texttt{--dangerously-skip-permissions} & \texttt{false} & Menyetujui otomatis seluruh permintaan izin alat tanpa konfirmasi (gunakan hati-hati di lingkungan terisolasi). \\
-\texttt{--remote-control} & \texttt{false} & Membuka koneksi \textit{Remote Control} otomatis sejak sesi CLI dimulai. \\
-\texttt{--remote-agent} & \texttt{false} & Menjalankan percakapan pada \textit{Remote Agents} di awan (dipadukan dengan \texttt{--project} bila perlu). \\
-\texttt{--project <id|name>} & --- & Menentukan ID atau nama proyek untuk sesi aktif (lokal maupun remote). \\
-\texttt{--new-project} & \texttt{false} & Membuat proyek baru sekaligus membukanya untuk sesi ini. \\
-\texttt{--settings <json|path>} & --- & Menyuntikkan konfigurasi \texttt{settings.json} sementara khusus sesi berjalan tanpa menyimpannya ke disk. \\
-\texttt{--log-file <path>} & --- & Mengarahkan lokasi penulisan berkas log diagnostik CLI ke path khusus. \\
+\texttt{-{}-mode <mode>} & \texttt{""} & Menetapkan mode eksekusi sesi: \texttt{accept-edits}, \texttt{auto} (butuh terminal sandbox), atau \texttt{plan}. \\
+\texttt{-{}-model <name>} & --- & Memilih model penalaran untuk sesi berjalan (lihat daftar lewat \texttt{agy models}). \\
+\texttt{-{}-effort <level>} & --- & Menetapkan tingkat penalaran (\texttt{none}, \texttt{low}, \texttt{medium}, \texttt{high}, \texttt{xhigh}, \texttt{max}) sesuai dukungan model. \\
+\texttt{-{}-agent <name>} & --- & Memilih definisi agen kustom untuk sesi aktif (lihat \texttt{agy agents}). \\
+\texttt{-{}-add-dir <path>} & \texttt{[]} & Menambahkan direktori tambahan ke workspace (dapat diulang berkali-kali). \\
+\texttt{-c}, \texttt{-{}-continue} & \texttt{false} & Langsung melanjutkan percakapan paling terakhir pada workspace. \\
+\texttt{-r}, \texttt{-{}-conversation}, \texttt{-{}-resume} & --- & Melanjutkan percakapan terdahulu berdasarkan ID percakapan tertentu. \\
+\texttt{-i}, \texttt{-{}-prompt-interactive} & --- & Menjalankan prompt awal secara interaktif lalu meneruskan sesi TUI. \\
+\texttt{-p}, \texttt{-{}-print}, \texttt{-{}-prompt} & --- & Menjalankan satu prompt secara non-interaktif (\textit{headless}), mencetak jawaban, lalu keluar. \\
+\texttt{-{}-output-format <fmt>} & \texttt{text} & Format keluaran mode \textit{print}: \texttt{text}, \texttt{json}, atau \texttt{stream-json}. \\
+\texttt{-{}-input-format <fmt>} & \texttt{text} & Format masukan mode \textit{print}: \texttt{text} atau \texttt{stream-json} (NDJSON per baris dari \texttt{stdin}). \\
+\texttt{-{}-json-schema <schema>} & --- & String atau path berkas JSON Schema untuk memaksa format keluaran terstruktur pada mode \textit{print}. \\
+\texttt{-{}-print-timeout <dur>} & \texttt{0s} & Batas waktu eksekusi mode \textit{print}; \texttt{0} berarti menunggu hingga giliran tuntas. \\
+\texttt{-{}-disable-slash-commands} & \texttt{false} & Menonaktifkan ekspansi \textit{slash command} dan \textit{skill} pada mode \textit{print}. \\
+\texttt{-{}-sandbox} & \texttt{false} & Mengaktifkan pembatasan \textit{terminal sandbox} tingkat sistem operasi. \\
+\texttt{-{}-dangerously-skip-permissions} & \texttt{false} & Menyetujui otomatis seluruh permintaan izin alat tanpa konfirmasi (gunakan hati-hati di lingkungan terisolasi). \\
+\texttt{-{}-remote-control} & \texttt{false} & Membuka koneksi \textit{Remote Control} otomatis sejak sesi CLI dimulai. \\
+\texttt{-{}-remote-agent} & \texttt{false} & Menjalankan percakapan pada \textit{Remote Agents} di awan (dipadukan dengan \texttt{-{}-project} bila perlu). \\
+\texttt{-{}-project <id|name>} & --- & Menentukan ID atau nama proyek untuk sesi aktif (lokal maupun remote). \\
+\texttt{-{}-new-project} & \texttt{false} & Membuat proyek baru sekaligus membukanya untuk sesi ini. \\
+\texttt{-{}-settings <json|path>} & --- & Menyuntikkan konfigurasi \texttt{settings.json} sementara khusus sesi berjalan tanpa menyimpannya ke disk. \\
+\texttt{-{}-log-file <path>} & --- & Mengarahkan lokasi penulisan berkas log diagnostik CLI ke path khusus. \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -611,10 +611,10 @@ sewaktu-waktu melalui perintah `/keybindings`, dan pengguna Vim dapat
 mengaktifkan penyuntingan modal melalui `"editorMode": "vim"`.
 
 ```{=latex}
-\begin{table*}[!t]
+\begin{table*}
 \centering
 \caption{Ringkasan Pintasan Papan Ketik Bawaan Antigravity CLI}
-\label{tbl-keybindings}
+\label{tab:keybindings}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}p{1.65in}p{1.55in}p{3.65in}@{}}
 \toprule
@@ -646,7 +646,6 @@ konfigurasi seimbang antara produktivitas dan keamanan adalah sebagai berikut:
 
 ```json
 {
-  "$schema": "https://antigravity.google/schemas/v1/settings.json",
   "agentMode": "auto",
   "colorScheme": "tokyo night",
   "toolPermission": "proceed-in-sandbox",
@@ -654,8 +653,13 @@ konfigurasi seimbang antara produktivitas dan keamanan adalah sebagai berikut:
   "verbosity": "medium",
   "notifications": true,
   "permissions": {
-    "allow": ["command(git)", "command(npm test)"],
-    "deny": ["command(rm -rf)"]
+    "allow": [
+      "command(git)",
+      "command(npm test)"
+    ],
+    "deny": [
+      "command(rm -rf)"
+    ]
   }
 }
 ```
