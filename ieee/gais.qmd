@@ -1,0 +1,692 @@
+---
+title: "Google AI Studio: Arsitektur Portal, Kapabilitas Multimodal, Katalog Fungsi dan Perintah, serta Contoh Penggunaan Praktis"
+author:
+  - name: "Armein Z. R. Langi"
+    affiliations:
+      - name: "School of Electrical Engineering and Informatics, Institut Teknologi Bandung"
+        city: "Bandung"
+        country: "Indonesia"
+manuscript-note: "Technical Monograph prepared with Quarto and IEEEtran.cls, December 2026."
+running-head:
+  left: "Technical Guide on Google AI Studio, December 2026"
+  right: "A. Z. R. Langi: Google AI Studio --- Arsitektur, Fungsi, Perintah, dan Contoh Penggunaan"
+abstract: |
+  Google AI Studio (\texttt{aistudio.google.com}) adalah portal pengembangan
+  berbasis peramban yang dirancang sebagai jalur tercepat untuk merancang
+  \textit{prompt}, menguji kemampuan multimodal model Gemini, membangun
+  prototipe aplikasi, hingga mengekspor kode siap produksi melalui Google GenAI
+  SDK dan Google Cloud Run. Artikel teknis ini menguraikan secara sistematis
+  arsitektur dan antarmuka Google AI Studio, spektrum kapabilitas yang dapat
+  dijalankan---mulai dari \textit{Playground}, \textit{Stream Realtime}
+  (Multimodal Live API), \textit{Build Mode}, hingga \textit{Generate Media}
+  (Imagen, Veo, dan sintesis suara TTS). Selanjutnya disajikan katalog lengkap
+  seluruh fungsi, kontrol parameter, alat bawaan (\textit{Structured Output},
+  \textit{Code Execution}, \textit{Function Calling}, \textit{Grounding with
+  Google Search}, dan \textit{URL Context}), serta perintah inti Google GenAI
+  SDK lengkap dengan penjelasannya. Bagian akhir memaparkan enam contoh
+  penggunaan praktis beserta konfigurasi \textit{prompt}, skema JSON, dan
+  cuplikan kode implementasi.
+keywords:
+  - Google AI Studio
+  - Gemini API
+  - Multimodal AI
+  - Prompt Engineering
+  - Structured Output
+  - Grounding
+  - Live API
+  - Google GenAI SDK
+bibliography: gais-references.bib
+ieee-dropcap: true
+balance-columns: true
+biographies:
+  - name: "Armein Z. R. Langi"
+    text: "is with the School of Electrical Engineering and Informatics (STEI), Institut Teknologi Bandung (ITB), Bandung, Indonesia. His academic and technical interests include intelligent systems, software engineering workflows, distributed computing, and AI-assisted engineering environments."
+header-includes:
+  - \usepackage{booktabs}
+format:
+  ieee-pdf: default
+---
+
+# Pendahuluan
+
+Transformasi aplikasi cerdas berbasis model bahasa besar (*large language
+models*, LLM) dan model multimodal menuntut lingkungan eksperimen yang cepat,
+transparan, serta terhubung mulus ke tahap produksi. **Google AI Studio**
+(`aistudio.google.com`) hadir sebagai portal web terpadu dari Google AI for
+Developers untuk merancang, menguji, mengevaluasi, dan mengoperasionalkan model
+generatif keluarga **Gemini** bersama model media generatif seperti **Imagen**,
+**Veo**, dan sintesis suara **Text-to-Speech (TTS)** [@gais_portal;
+@gemini_api_docs].
+
+Berbeda dari aplikasi percakapan konsumen biasa, Google AI Studio dibangun
+khusus bagi pengembang, peneliti, dan insinyur perangkat lunak. Di dalam satu
+antarmuka peramban, pengguna dapat menyusun *System Instructions*, mengunggah
+berkas multimodal berukuran besar (PDF, citra, audio, video), mengatur parameter
+penalaran (*Thinking Budget* atau *Thinking Level*), membandingkan beberapa
+model secara paralel (*Compare Mode*), mengaktifkan perangkat eksekusi kode
+maupun pencarian web (*Grounding*), lalu menekan satu tombol **`</> Get Code`**
+untuk mengekspor seluruh konfigurasi menjadi kode Python, JavaScript, atau cURL
+berbasis **Google GenAI SDK** [@gemini_api_docs; @genai_sdk].
+
+Artikel ini disusun dalam format makalah IEEE menggunakan Quarto dan
+`IEEEtran.cls` [@quarto_docs; @shell_ieeetran]. Bagian II membahas arsitektur
+platform dan anatomi antarmuka Google AI Studio. Bagian III menguraikan apa saja
+yang dapat dilakukan dengan portal ini pada seluruh ruang kerjanya. Bagian IV
+menyajikan katalog lengkap fungsi, kontrol parameter, perangkat bawaan, serta
+perintah API/SDK disertai penjelasannya. Bagian V memaparkan enam contoh
+penggunaan nyata secara rinci dari prototipe hingga *deployment* Cloud Run,
+diikuti kesimpulan pada Bagian VI.
+
+# Arsitektur dan Antarmuka Google AI Studio
+
+## Arsitektur Berlapis Portal Google AI Studio
+
+Secara arsitektural, Google AI Studio memisahkan interaksi pengguna dari mesin
+inferensi melalui empat lapisan fungsional yang saling terintegrasi,
+sebagaimana ditunjukkan pada @fig-gais-arch [@gais_portal; @gemini_api_docs]:
+
+1. **Lapisan Ruang Kerja Web (*Web Portal Workspaces*)**: menyediakan empat mode
+   kerja utama, yakni *Playground* (Chat & Prompt), *Stream Realtime* (Live
+   API), *Build Mode* (App Studio), dan *Generate Media* (Imagen, Veo, TTS).
+2. **Lapisan Model Inti dan Penalaran**: menjalankan model multimodal Gemini
+   dengan kendali *System Instructions*, filter keamanan (*Safety Settings*),
+   serta anggaran penalaran internal (*Thinking Budget* / *Thinking Level*)
+   [@gemini_thinking].
+3. **Lapisan Perangkat dan Grounding**: memperluas kapabilitas model melalui
+   *Grounding with Google Search*, *URL Context*, *Python Code Execution*,
+   *Function Calling*, dan *Structured JSON Output* [@gemini_structured;
+   @gemini_grounding].
+4. **Lapisan Ekspor dan Deployment Pengembang**: menjembatani prototipe ke
+   produksi lewat *Get API Key*, *Get Code* (`google-genai` / `@google/genai`),
+   sinkronisasi *Google Drive*, dan *Deploy to Cloud Run* [@genai_sdk].
+
+::: {#fig-gais-arch fig-env="figure*"}
+
+![](images/gais-architecture.jpg){width="6.7in"}
+
+Arsitektur empat lapis platform Google AI Studio dari ruang kerja web, mesin penalaran Gemini, perangkat grounding, hingga ekspor produksi.
+
+:::
+
+## Anatomi Antarmuka Workspace Portal
+
+Saat membuka `aistudio.google.com`, pengguna disambut tata letak tiga panel yang
+dirancang untuk iterasi *prompt* berkecepatan tinggi (@fig-gais-ui):
+
+1. **Navigation Sidebar (Kiri)**: beralih cepat antar-ruang kerja (*Chat*,
+   *Stream*, *Build*, *Generate Media*), membuka riwayat sesi (*History*),
+   mengelola aplikasi tersimpan (*My Apps*), dan mengakses dokumentasi API.
+2. **Prompt & Multimodal Canvas (Tengah)**: menampung kotak *System
+   Instructions* persisten di bagian atas, utas dialog multi-giliran di tengah,
+   serta bilah masukan di bawah lengkap dengan tombol `+` (unggah berkas lokal,
+   Google Drive, gambar, PDF, audio, atau video) dan tombol **Run**
+   (`Ctrl+Enter` / `Cmd+Enter`).
+3. **Run Settings & Tools Panel (Kanan)**: memuat pemilih model, slider
+   *Temperature*, pemilih *Thinking Level*, penghitung token waktu nyata, batas
+   *Max Output Tokens*, serta sakelar cepat untuk *Structured Output*, *Code
+   Execution*, *Function Calling*, dan *Google Search*.
+4. **Top Action Bar (Atas)**: berisi tombol **Compare** (evaluasi paralel
+   lintas model), **Save** (simpan ke Google Drive), **`</> Get Code`** (ekspor
+   kode SDK), dan **Get API Key** (manajemen kunci API proyek).
+
+::: {#fig-gais-ui fig-env="figure*"}
+
+![](images/gais-workspace-ui.jpg){width="6.6in"}
+
+Anatomi antarmuka Google AI Studio dengan empat zona kendali utama: navigasi kiri, kanvas multimodal, panel Run Settings, dan bilah aksi atas.
+
+:::
+
+# Kapabilitas Utama Google AI Studio
+
+Dengan menggabungkan pengujian *prompt*, pemrosesan multimodal berjendela
+konteks sangat panjang, dan pembangunan aplikasi cepat, Google AI Studio
+mendukung enam kelompok kapabilitas utama [@gais_portal; @gemini_api_docs].
+
+## Rekayasa Prompt, Evaluasi Paralel, dan Penalaran Terukur
+
+Di ruang kerja **Playground**, pengguna dapat menguji *prompt* bebas maupun
+percakapan multi-giliran dengan *System Instructions* yang mengunci persona,
+format, serta batasan domain. Fitur **Compare Mode** menjalankan *prompt* yang
+sama secara serentak pada dua model atau dua konfigurasi parameter berbeda
+(misalnya *Gemini Flash* berbanding *Gemini Pro*, atau *Temperature* 0,2
+berbanding 0,9) dalam tampilan berdampingan sehingga evaluasi kualitas dan
+latensi dapat dilakukan secara objektif. Untuk masalah analitis, kendali
+*Thinking* (`thinking_budget` pada seri Gemini 2.5 atau `thinking_level` pada
+seri lebih baru) mengatur kedalaman rantai pemikiran internal (*Chain of
+Thought*) sebelum jawaban akhir dicetak [@gemini_thinking].
+
+## Perangkat Bawaan, Grounding, dan Keluaran Terstruktur
+
+Untuk menekan halusinasi dan menghubungkan model dengan dunia nyata, Google AI
+Studio menyediakan lima perangkat terintegrasi yang dapat diaktifkan langsung
+dari panel kanan (@fig-gais-tools) [@gemini_structured; @gemini_grounding]:
+
+- **Grounding with Google Search**: menautkan jawaban model ke hasil pencarian
+  web terkini lengkap dengan tautan sitasi sumber.
+- **URL Context**: mengarahkan model membaca, merangkum, atau mengekstrak fakta
+  secara ketat dari tautan halaman web atau dokumentasi spesifik yang diberikan
+  pengguna.
+- **Code Execution**: memberi model lingkungan *sandbox* Python untuk menulis,
+  menjalankan, dan memverifikasi perhitungan numerik, analisis tabel, maupun
+  pembuatan grafik secara dinamis.
+- **Function Calling**: mendeklarasikan skema fungsi eksternal sehingga model
+  dapat memicu pemanggilan API, kueri basis data, atau layanan bisnis secara
+  terstruktur.
+- **Structured Output**: memaksa keluaran model mematuhi skema JSON tertentu
+  secara ketat agar dapat langsung dikonsumsi oleh layanan *backend* tanpa
+  *parsing* teks yang rapuh.
+
+::: {#fig-gais-tools fig-env="figure*"}
+
+![](images/gais-tools-pipeline.jpg){width="6.7in"}
+
+Alur pemrosesan lima perangkat terintegrasi pada Google AI Studio yang mengubah prompt multimodal menjadi keluaran terverifikasi dan sesuai skema JSON.
+
+:::
+
+## Interaksi Multimodal dan Stream Realtime (Live API)
+
+Google AI Studio memproses teks, citra, berkas PDF berhalaman banyak, rekaman
+audio, hingga video secara natif dalam satu konteks. Lebih jauh lagi, ruang
+kerja **Stream Realtime** mengekspos **Multimodal Live API** berbasis koneksi
+WebSocket dua arah berlatensi rendah (@fig-gais-stream) [@gemini_live].
+Pengguna dapat berbicara langsung lewat mikrofon, mengaktifkan kamera web, atau
+membagikan layar komputer (*Screen Share*) sementara model mengamati layar
+secara kontinu, merespons dengan suara alami waktu nyata, dan mengeksekusi
+perangkat bantu secara bersamaan.
+
+::: {#fig-gais-stream fig-env="figure*"}
+
+![](images/gais-multimodal-stream.jpg){width="6.6in"}
+
+Arsitektur interaksi dua arah berlatensi rendah pada Stream Realtime (Multimodal Live API) yang memadukan suara, kamera, berbagi layar, dan berkas multimodal.
+
+:::
+
+## Pembangunan Aplikasi Cepat (*Build Mode*)
+
+Melalui **Build Mode**, Google AI Studio melampaui pengujian *prompt* statis
+menuju pembuatan prototipe aplikasi web penuh (*vibe coding*) langsung dari
+deskripsi bahasa alami [@gais_portal]. Pengembang cukup mendeskripsikan
+antarmuka, alur interaksi, dan kemampuan Gemini yang diinginkan; portal akan
+menyusun struktur kode, menampilkan pratinjau aplikasi interaktif, serta
+memungkinkan penyempurnaan iteratif sebelum kode diekspor atau di-deploy.
+
+## Produksi Media Generatif (*Generate Media*)
+
+Portal ini juga menyediakan ruang kerja khusus **Generate Media** yang
+mengintegrasikan beberapa model generatif Google [@gais_portal]:
+
+- **Imagen**: pembangkitan dan penyuntingan citra beresolusi tinggi dari
+  deskripsi teks.
+- **Veo**: pembangkitan klip video berkualitas tinggi dari *prompt* teks atau
+  citra rujukan.
+- **Speech Playground (TTS)**: konversi naskah menjadi narasi suara berkualitas
+  studio dengan pilihan gaya suara alami serta penanda ekspresi vokal seperti
+  `<chuckle>`, `<sigh>`, atau `<gasp>`.
+- **Lyria**: pembangkitan musik dan latar audio generatif.
+
+## Transisi Prototipe ke Produksi (*Get Code* & Cloud Run)
+
+Keunggulan strategis Google AI Studio terletak pada pendeknya jarak antara
+eksperimen dan produksi (@fig-gais-workflow) [@genai_sdk]. Setiap eksperimen
+dapat disimpan otomatis ke Google Drive, diekspor menjadi kode siap pakai via
+`</> Get Code` dengan **Google GenAI SDK**, diberi kredensial melalui **Get API
+Key**, lalu dibungkus ke layanan *backend* (FastAPI/Express) dan di-deploy ke
+**Google Cloud Run** tanpa mengekspor kunci API ke sisi klien. Algoritma 1
+merangkum alur rekayasa sistematis tersebut.
+
+::: {#fig-gais-workflow fig-env="figure*"}
+
+![](images/gais-prototype-to-prod.jpg){width="6.7in"}
+
+Alur kerja rekayasa ujung-ke-ujung dari perancangan prompt dan evaluasi parameter hingga ekspor SDK serta deployment produksi di Google Cloud Run.
+
+:::
+
+```{=latex}
+\begin{algorithm}[H]
+\caption{Siklus Rekayasa Prototipe hingga Produksi di Google AI Studio.}\label{alg:gais-flow}
+\begin{algorithmic}
+\STATE \textbf{Input:} Kebutuhan aplikasi $R$, sampel data multimodal $D$
+\STATE \textbf{Step 1 --- Author:} Tulis \textit{System Instructions} \& unggah $D$ di \textit{Playground}
+\STATE \textbf{Step 2 --- Configure:} Atur model, \textit{Temperature}, \textit{Thinking}, \& aktifkan \textit{Tools}
+\STATE \textbf{Step 3 --- Evaluate:} Uji paralel lewat \textit{Compare Mode} pada beberapa kasus uji
+\WHILE{akurasi atau format keluaran belum memenuhi $R$}
+  \STATE Perbaiki \textit{System Instructions}, skema JSON, atau \textit{Grounding}
+  \STATE Simpan versi terbaru ke Google Drive (\texttt{Save})
+\ENDWHILE
+\STATE \textbf{Step 4 --- Export:} Klik \texttt{Get Code} (Python/JS SDK) \& buat \texttt{API Key}
+\STATE \textbf{Step 5 --- Deploy:} Bungkus dalam backend API \& deploy ke Cloud Run
+\end{algorithmic}
+\end{algorithm}
+```
+
+# Daftar Fungsi, Kontrol, dan Perintah Google AI Studio
+
+Berbeda dari perangkat CLI murni, "daftar fungsi dan perintah" pada Google AI
+Studio terdiri atas empat lapisan: (1) menu ruang kerja portal web, (2) kontrol
+parameter eksekusi (*Run Settings*), (3) perangkat bawaan dan perintah aksi UI,
+serta (4) perintah pemrograman Google GenAI SDK dan CLI *deployment* yang
+dihasilkan dari portal [@gais_portal; @gemini_api_docs; @genai_sdk]. Distribusi
+cakupan fungsi lintas keempat lapisan tersebut digambarkan pada @fig-gais-stats.
+
+```{python}
+#| label: fig-gais-stats
+#| fig-cap: "Cakupan jumlah fungsi, kontrol parameter, perangkat bawaan, dan perintah SDK/CLI utama yang dikelola melalui ekosistem Google AI Studio."
+#| echo: false
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+groups = [
+    "Ruang Kerja & Navigasi Portal",
+    "Kontrol Run Settings & Model",
+    "Perangkat Bawaan & Aksi UI",
+    "Perintah Inti GenAI SDK & CLI",
+    "Kategori Contoh Penggunaan"
+]
+counts = [9, 10, 12, 11, 6]
+colors = ["#0F294A", "#00629B", "#009CA6", "#4F46E5", "#059669"]
+
+fig, ax = plt.subplots(figsize=(3.45, 2.25), dpi=300)
+y = np.arange(len(groups))
+bars = ax.barh(y, counts, color=colors, height=0.62, edgecolor="none")
+
+ax.set_yticks(y)
+ax.set_yticklabels(groups, fontsize=7.2, color="#1E293B")
+ax.invert_yaxis()
+ax.set_xlabel("Jumlah Item Katalog", fontsize=7.5, color="#0F294A", fontweight="bold")
+ax.set_xlim(0, 14.5)
+ax.grid(axis="x", linestyle="--", alpha=0.35, color="#94A3B8")
+ax.set_axisbelow(True)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+ax.spines["left"].set_color("#CBD5E1")
+ax.spines["bottom"].set_color("#CBD5E1")
+ax.tick_params(axis="x", labelsize=7, colors="#475569")
+
+for bar, c in zip(bars, counts):
+    ax.text(
+        bar.get_width() + 0.3,
+        bar.get_y() + bar.get_height() / 2,
+        str(c),
+        va="center",
+        ha="left",
+        fontsize=7.2,
+        fontweight="bold",
+        color="#0F294A",
+    )
+
+plt.tight_layout(pad=0.5)
+plt.show()
+```
+
+## Ruang Kerja Utama dan Navigasi Portal
+
+Tabel I merinci sembilan fungsi navigasi utama pada bilah samping dan menu
+portal Google AI Studio. Masing-masing ruang kerja mengoptimalkan jenis tugas
+yang berbeda---dari penyusunan *prompt* interaktif hingga pembuatan prototipe
+aplikasi penuh dan pengelolaan kunci API.
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Ruang Kerja Utama dan Menu Navigasi Portal Google AI Studio}
+\label{tab:gais-workspaces}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.75in}p{1.15in}p{3.95in}@{}}
+\toprule
+\textbf{Fungsi / Menu} & \textbf{Lokasi Portal} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{Chat / Playground} & Sidebar Kiri & Ruang kerja utama untuk menguji \textit{prompt} teks maupun multimodal, mengatur \textit{System Instructions}, dan menjalankan dialog multi-giliran. \\
+\texttt{Stream Realtime} & Sidebar Kiri & Antarmuka \textit{Multimodal Live API} untuk percakapan suara dua arah, input kamera web, dan berbagi layar (\textit{Screen Share}) berlatensi rendah. \\
+\texttt{Build Mode} & Sidebar Kiri & Lingkungan \textit{vibe coding} untuk membangun prototipe aplikasi web penuh dari instruksi bahasa alami disertai pratinjau langsung. \\
+\texttt{Generate Media} & Sidebar Kiri & Suite kreasi media generatif terpadu untuk menghasilkan citra (Imagen), video (Veo), narasi suara studio (TTS), dan musik (Lyria). \\
+\texttt{Compare Mode} & Bilah Atas & Menjalankan \textit{prompt} identik secara paralel pada dua model atau konfigurasi parameter berbeda untuk evaluasi berdampingan. \\
+\texttt{History / My Library} & Sidebar Kiri & Menelusuri, membuka kembali, dan mengelola riwayat sesi serta \textit{prompt} yang tersinkronisasi dengan Google Drive. \\
+\texttt{My Apps} & Sidebar Kiri & Daftar proyek aplikasi yang dibangun di \textit{Build Mode}, siap disunting ulang, dibagikan, atau di-deploy. \\
+\texttt{Get API Key / Usage} & Bilah Atas / Kiri & Membuat, mencabut, dan menautkan kunci API ke proyek Google Cloud serta memantau kuota penggunaan dan batas laju (\textit{rate limit}). \\
+\texttt{API Docs \& Quickstart} & Sidebar Kiri & Akses cepat ke dokumentasi resmi Gemini API, panduan SDK, daftar harga, dan contoh implementasi siap pakai. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Kontrol Pengaturan Eksekusi (*Run Settings*) dan Penalaran
+
+Tabel II menjelaskan sepuluh kontrol parameter pada panel kanan *Run Settings*.
+Pengaturan ini menentukan keseimbangan antara kreativitas, kepastian faktual,
+kedalaman penalaran, panjang respons, dan keamanan konten [@gemini_api_docs;
+@gemini_thinking].
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Kontrol Run Settings, Parameter Model, dan Kendali Penalaran}
+\label{tab:gais-params}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.75in}p{1.15in}p{3.95in}@{}}
+\toprule
+\textbf{Parameter / Kontrol} & \textbf{Rentang / Opsi} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{Model Selector} & Seri Gemini / Media & Memilih varian model sesuai kebutuhan (misal \texttt{gemini-2.5-flash} untuk kecepatan/efisiensi atau \texttt{gemini-2.5-pro} untuk penalaran berat). \\
+\texttt{System Instructions} & Teks persisten & Instruksi tingkat sistem yang diproses sebelum \textit{prompt} pengguna untuk mengunci peran, gaya bahasa, aturan format, dan batasan domain. \\
+\texttt{Temperature} & \texttt{0.0} -- \texttt{2.0} & Mengatur tingkat keacakan pemilihan token; nilai rendah (\texttt{0.0}--\texttt{0.3}) lebih deterministik dan faktual, nilai tinggi lebih kreatif. \\
+\texttt{Top-P (Nucleus)} & \texttt{0.0} -- \texttt{1.0} & Membatasi kandidat token berikutnya hanya pada himpunan token dengan probabilitas kumulatif hingga ambang $P$. \\
+\texttt{Top-K} & Bilangan bulat & Membatasi pemilihan token berikutnya hanya pada $K$ kandidat berprobabilitas tertinggi (bila didukung model). \\
+\texttt{Max Output Tokens} & Hingga batas model & Menetapkan batas maksimum jumlah token yang boleh dihasilkan model pada satu giliran respons. \\
+\texttt{Thinking Budget / Level} & Token / \texttt{low}--\texttt{xhigh} & Mengendalikan seberapa banyak komputasi penalaran internal (\textit{Chain of Thought}) yang dipakai sebelum jawaban akhir disusun. \\
+\texttt{Include Thoughts} & \texttt{On / Off} & Menampilkan ringkasan proses berpikir internal model di antarmuka agar pengguna dapat mengaudit alur logika jawaban. \\
+\texttt{Safety Settings} & Ambang blokir & Mengonfigurasi tingkat penyaringan keamanan konten untuk kategori ujaran kebencian, pelecehan, konten berbahaya, dan eksplisit. \\
+\texttt{Token Counter \& Stop} & Indikator / string & Menghitung total pemakaian token konteks secara waktu nyata serta menetapkan urutan karakter penghenti (\textit{Stop Sequences}). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Perangkat Bawaan (*Built-in Tools*) dan Perintah Aksi Antarmuka
+
+Tabel III memuat dua belas perangkat bawaan dan perintah aksi yang dapat
+diaktifkan secara interaktif di dalam portal Google AI Studio---mulai dari
+*Structured Output*, *Code Execution*, dan *Grounding* hingga tombol ekspor
+kode, penyimpanan Drive, dan pintasan eksekusi [@gemini_structured;
+@gemini_grounding].
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Perangkat Bawaan (Built-in Tools), Grounding, dan Aksi Antarmuka Portal}
+\label{tab:gais-tools}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.85in}p{1.05in}p{3.95in}@{}}
+\toprule
+\textbf{Perangkat / Aksi} & \textbf{Jenis} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{Structured Output} & Tool Toggle & Memaksa respons model mengikuti skema JSON tertentu (didefinisikan lewat editor visual atau JSON Schema) untuk integrasi API yang deterministik. \\
+\texttt{Code Execution} & Tool Toggle & Mengizinkan model menulis dan mengeksekusi kode Python di dalam \textit{sandbox} terisolasi untuk kalkulasi matematis, olah data, dan plot. \\
+\texttt{Function Calling} & Tool Toggle & Mendefinisikan deklarasi fungsi eksternal agar model mengeluarkan panggilan fungsi berparameter JSON yang dieksekusi oleh aplikasi klien. \\
+\texttt{Grounding: Google Search} & Grounding & Menghubungkan jawaban model ke pencarian Google waktu nyata guna mengurangi halusinasi dan menyertakan tautan sitasi sumber. \\
+\texttt{URL Context} & Grounding & Memungkinkan model mengambil dan menganalisis konten dari satu atau beberapa alamat URL spesifik yang dimasukkan dalam \textit{prompt}. \\
+\texttt{Google Maps Grounding} & Grounding & Menambahkan konteks spasial, lokasi, dan informasi tempat berbasis Google Maps ke dalam respons model (pada model yang mendukung). \\
+\texttt{Add Media / Upload (+)} & Input Multimodal & Mengunggah berkas PDF, citra, audio, video, atau memilih berkas langsung dari Google Drive untuk diproses secara natif oleh model. \\
+\texttt{Run (Ctrl+Enter)} & Aksi Eksekusi & Menjalankan inferensi \textit{prompt} aktif (\texttt{Cmd+Enter} pada macOS) dan mengalirkan respons secara bertahap (\textit{streaming}). \\
+\texttt{Save \& Share} & Manajemen & Menyimpan sesi \textit{prompt}, instruksi sistem, dan riwayat ke Google Drive serta membuat tautan berbagi bagi rekan tim. \\
+\texttt{</> Get Code} & Ekspor Kode & Menghasilkan cuplikan kode siap jalan (Python, JavaScript/TypeScript, cURL) yang persis mencerminkan seluruh konfigurasi sesi aktif. \\
+\texttt{Deploy to Cloud Run} & Deployment & Mempermudah pemindahan aplikasi dari \textit{Build Mode} atau layanan \textit{backend} menuju container terkelola di Google Cloud Run. \\
+\texttt{Clear / Branch Turn} & Kontrol Sesi & Menghapus, menyunting ulang giliran percakapan tertentu, atau mencabangkan pengujian variasi \textit{prompt} dari titik tengah dialog. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Perintah Pemrograman Google GenAI SDK dan Deployment CLI
+
+Ketika pengguna menekan **`</> Get Code`**, portal menghasilkan pemanggilan
+terstandar menggunakan **Google GenAI SDK** (`google-genai` untuk Python dan
+`@google/genai` untuk JavaScript/TypeScript) [@genai_sdk]. Tabel IV merangkum
+sebelas perintah dan metode inti SDK serta perintah CLI pendukung yang paling
+sering digunakan saat memindahkan prototipe ke aplikasi produksi.
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Perintah dan Metode Inti Google GenAI SDK serta CLI Deployment}
+\label{tab:gais-sdk}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{2.25in}p{4.60in}@{}}
+\toprule
+\textbf{Perintah / Metode SDK} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{pip install google-genai} & Memasang pustaka resmi Python Google GenAI SDK (atau \texttt{npm install @google/genai} untuk Node.js/TypeScript). \\
+\texttt{client = genai.Client()} & Menginisialisasi klien API secara otomatis membaca variabel lingkungan \texttt{GEMINI\_API\_KEY}. \\
+\texttt{client.models.generate\_content()} & Mengirim \textit{prompt} teks/multimodal beserta parameter \texttt{config} (\textit{system\_instruction}, \textit{tools}, \textit{response\_schema}). \\
+\texttt{client.models.generate\_content\_stream()} & Menjalankan inferensi dengan aliran token inkremental (\textit{streaming}) untuk antarmuka pengguna yang responsif. \\
+\texttt{client.chats.create()} & Membuka sesi percakapan multi-giliran (\textit{stateful chat}) yang menjaga riwayat dialog secara otomatis lewat \texttt{chat.send\_message()}. \\
+\texttt{client.files.upload(file=...)} & Mengunggah berkas besar (PDF, audio, video) melalui File API agar dapat dirujuk berulang kali tanpa mengirim ulang biner mentah. \\
+\texttt{client.models.count\_tokens()} & Menghitung jumlah token masukan sebelum panggilan inferensi guna memperkirakan biaya dan memvalidasi batas jendela konteks. \\
+\texttt{client.caches.create()} & Membuat \textit{Context Cache} untuk dokumen atau korpus besar yang dipakai berulang guna menurunkan biaya token dan latensi. \\
+\texttt{client.batches.create()} & Mengirim pekerjaan inferensi massal secara asinkron (\textit{Batch API}) dengan biaya lebih hemat untuk pemrosesan skala besar. \\
+\texttt{client.aio.live.connect()} & Membuka koneksi WebSocket asinkron ke \textit{Multimodal Live API} untuk aliran audio, video, dan teks dua arah waktu nyata. \\
+\texttt{gcloud run deploy ... -{}-source .} & Membangun container dan men-deploy layanan \textit{backend} Gemini ke Google Cloud Run secara aman dengan \texttt{-{}-set-secrets}. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+# Contoh Penggunaan Praktis Google AI Studio
+
+Untuk memperlihatkan penerapan nyata seluruh fitur di atas, @fig-gais-usecases
+merangkum enam skenario penggunaan representatif yang paling umum dijumpai di
+dunia industri, akademik, maupun pengembangan perangkat lunak. Pemetaan ringkas
+antara skenario, ruang kerja, alat yang diaktifkan, dan keluarannya disajikan
+pada Tabel V, diikuti enam contoh implementasi rinci pada subbagian berikut.
+
+::: {#fig-gais-usecases fig-env="figure*"}
+
+![](images/gais-use-cases.jpg){width="6.7in"}
+
+Enam skenario contoh penggunaan praktis Google AI Studio mencakup ekstraksi dokumen terstruktur, tutor kode waktu nyata, pembuatan aplikasi cepat, riset bersitasi, analisis data, dan produksi media.
+
+:::
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Pemetaan Enam Contoh Penggunaan Praktis terhadap Fitur Google AI Studio}
+\label{tab:gais-usecases}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.65in}p{1.15in}p{1.95in}p{2.05in}@{}}
+\toprule
+\textbf{Skenario Penggunaan} & \textbf{Ruang Kerja} & \textbf{Alat \& Parameter Kunci} & \textbf{Keluaran Utama} \\
+\midrule
+1. Ekstraksi Faktur PDF & \texttt{Playground} & File Upload + \texttt{Structured Output}, \texttt{Temperature=0.0} & Objek JSON tervalidasi siap masuk ke basis data/ERP. \\
+2. Riset Terverifikasi & \texttt{Playground} & \texttt{Google Search} + \texttt{URL Context}, \texttt{Thinking=High} & Ringkasan analitis lengkap dengan tautan sitasi web. \\
+3. Analisis Data \& Matematika & \texttt{Playground} & \texttt{Code Execution} + unggah CSV, \texttt{Thinking=High} & Kode Python tereksekusi, tabel statistik, dan grafik. \\
+4. Tutor Koding Live & \texttt{Stream Realtime} & Mikrofon + \texttt{Screen Share} (Live API WebSocket) & Panduan \textit{debugging} suara dan visual waktu nyata. \\
+5. Prototipe Aplikasi Web & \texttt{Build Mode} & Prompt bahasa alami + \texttt{Compare Mode} & Prototipe antarmuka aplikasi interaktif dan kode sumber. \\
+6. Media, TTS \& Cloud Run & \texttt{Generate Media} + SDK & Imagen, Veo, Speech TTS + \texttt{Get Code} + Cloud Run & Citra, video, narasi suara studio, dan API produksi aman. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Contoh 1: Ekstraksi Data Faktur PDF ke JSON Terstruktur
+
+**Skenario**: Tim keuangan perlu mengekstrak nomor faktur, tanggal, daftar
+barang, dan total tagihan dari berkas PDF pindaian agar otomatis tersimpan ke
+sistem akuntansi.
+
+**Langkah di Google AI Studio**:
+
+1. Buka **Playground**, pilih `gemini-2.5-flash`, atur `Temperature = 0.0`.
+2. Isi *System Instructions*: `"Ekstrak data faktur secara akurat sesuai skema
+   JSON. Jangan mengarang nilai yang tidak tertulis."`
+3. Aktifkan sakelar **Structured Output**, klik `+` untuk mengunggah PDF faktur,
+   lalu klik **`</> Get Code`** untuk memperoleh implementasi Python SDK berikut
+   [@gemini_structured]:
+
+```python
+from google import genai
+from pydantic import BaseModel
+
+class Item(BaseModel):
+    nama: str
+    qty: int
+    harga: float
+
+class Faktur(BaseModel):
+    nomor: str
+    tanggal: str
+    items: list[Item]
+    total: float
+
+client = genai.Client()
+pdf = client.files.upload(file="faktur.pdf")
+
+res = client.models.generate_content(
+    model="gemini-2.5-flash",
+    contents=[pdf, "Ekstrak isi faktur ini."],
+    config={
+        "temperature": 0.0,
+        "response_mime_type": "application/json",
+        "response_schema": Faktur,
+    },
+)
+print(res.text)
+```
+
+## Contoh 2: Asisten Riset Terverifikasi dengan Search & URL Context
+
+**Skenario**: Peneliti ingin membandingkan spesifikasi teknis terbaru dari dua
+halaman dokumentasi resmi sekaligus memverifikasi berita rilis terkini tanpa
+risiko data usang.
+
+**Langkah di Google AI Studio**:
+
+1. Buka **Playground**, pilih `gemini-2.5-pro` dan aktifkan *Thinking Level*
+   tinggi.
+2. Aktifkan **Grounding with Google Search** serta **URL Context** di panel
+   kanan.
+3. Masukkan *prompt*: `"Baca dokumentasi di URL berikut dan bandingkan fitur
+   streaming, batas token, serta harga terbaru per tahun ini. Sertakan tautan
+   sumber untuk setiap angka."`
+4. Cuplikan kode hasil ekspor untuk mengaktifkan *Google Search Grounding* via
+   SDK [@gemini_grounding]:
+
+```python
+from google import genai
+from google.genai import types
+
+client = genai.Client()
+res = client.models.generate_content(
+    model="gemini-2.5-flash",
+    contents="Ringkas fitur terbaru Gemini API.",
+    config=types.GenerateContentConfig(
+        tools=[
+            types.Tool(
+                google_search=types.GoogleSearch()
+            )
+        ]
+    ),
+)
+print(res.text)
+```
+
+## Contoh 3: Analisis Data CSV & Komputasi Numerik via Code Execution
+
+**Skenario**: Dosen atau analis data mengunggah berkas `penjualan.csv` dan
+meminta perhitungan regresi linear, deteksi anomali, serta grafik tren tanpa
+harus menulis skrip secara manual.
+
+**Langkah di Google AI Studio**:
+
+1. Unggah `penjualan.csv` melalui tombol `+`, lalu aktifkan **Code Execution**.
+2. Berikan *prompt*: `"Hitung rata-rata bulanan, lakukan regresi linear terhadap
+   tren penjualan, tampilkan nilai R-squared, dan gambarkan grafik hasil
+   regresi."`
+3. Model akan menuliskan skrip Python secara otomatis, mengeksekusinya di dalam
+   *sandbox*, membaca angka presisi hasil eksekusi (bukan menebak aritmetika),
+   dan mengembalikan hasil analisis beserta grafik. Pada SDK, fitur ini cukup
+   diaktifkan melalui `tools=[types.Tool(code_execution=types.CodeExecution())]`.
+
+## Contoh 4: Tutor Pemrograman & Debugging Waktu Nyata (*Stream Realtime*)
+
+**Skenario**: Mahasiswa atau pengembang sedang menghadapi galat kompilasi atau
+permasalahan tata letak CSS di editor lokal dan ingin berdiskusi langsung sambil
+memperlihatkan layar kerjanya.
+
+**Langkah di Google AI Studio**:
+
+1. Pilih menu **Stream** (*Stream Realtime*) pada bilah samping kiri.
+2. Aktifkan **Share Screen** untuk membagikan jendela IDE/browser dan nyalakan
+   **Microphone**.
+3. Ucapkan secara alami: `"Lihat pesan error di terminal saya bagian kanan
+   bawah. Mengapa hook React ini menyebabkan render tak terbatas, dan baris mana
+   yang harus saya ubah?"`
+4. Melalui WebSocket *Multimodal Live API*, model langsung melihat layar secara
+   waktu nyata dan menjawab lewat suara dengan latensi rendah, bahkan pengguna
+   dapat menyela (*barge-in*) kapan saja untuk bertanya lanjut [@gemini_live].
+
+## Contoh 5: Membangun Prototipe Aplikasi Web Cepat di *Build Mode*
+
+**Skenario**: Tim produk ingin membuat prototipe aplikasi web "Kalkulator Jejak
+Karbon Kampus" yang interaktif lengkap dengan grafik dan rekomendasi AI dalam
+hitungan menit.
+
+**Langkah di Google AI Studio**:
+
+1. Masuk ke menu **Build** pada bilah samping kiri.
+2. Masukkan *prompt* spesifikasi: `"Buat aplikasi web responsif untuk menghitung
+   jejak karbon harian mahasiswa (transportasi, listrik, konsumsi), tampilkan
+   grafik batang perbandingan, dan tambahkan tombol 'Saran AI' yang memanggil
+   Gemini untuk memberi 3 rekomendasi penghematan personal."`
+3. Tinjau aplikasi langsung di panel pratinjau, lakukan revisi percakapan
+   (misalnya `"Ubah palet warna ke biru akademik dan tambahkan tombol ekspor
+   CSV"`), lalu simpan ke **My Apps** atau lanjutkan ke *deployment*.
+
+## Contoh 6: Produksi Narasi Suara Studio & Deployment Backend Cloud Run
+
+**Skenario**: Tim konten menghasilkan ilustrasi visual di **Generate Media**
+(Imagen/Veo) dan narasi suara menggunakan **Speech Playground (TTS)** dengan
+instruksi gaya `"suara narator dokumenter sains yang tenang"` beserta penanda
+ekspresi vokal seperti `<chuckle>` atau `<sigh>`. Setelah prototipe siap,
+layanan API Gemini di-deploy secara aman ke **Google Cloud Run** menggunakan
+*backend* FastAPI agar `GEMINI_API_KEY` tetap terlindungi di sisi server
+[@genai_sdk]:
+
+```python
+from fastapi import FastAPI
+from google import genai
+from pydantic import BaseModel
+
+app = FastAPI()
+client = genai.Client()
+
+class Req(BaseModel):
+    prompt: str
+
+@app.post("/ask")
+def ask(req: Req):
+    res = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=req.prompt,
+    )
+    return {"answer": res.text}
+```
+
+Setelah menyediakan `Dockerfile` dan `requirements.txt`, layanan tersebut
+dipublikasikan ke produksi dengan satu perintah CLI Google Cloud:
+
+```bash
+gcloud run deploy gemini-api-svc \
+  --source . \
+  --region asia-southeast2 \
+  --allow-unauthenticated \
+  --set-secrets GEMINI_API_KEY=gemini-key:latest
+```
+
+Penggunaan `--set-secrets` yang terhubung dengan *Google Cloud Secret Manager*
+memastikan kunci API tidak pernah tersimpan dalam teks polos maupun bocor ke
+kode *frontend* pengguna.
+
+# Kesimpulan
+
+Google AI Studio (`aistudio.google.com`) menyediakan ekosistem lengkap berbasis
+peramban yang menyatukan eksperimen *prompt*, pengujian multimodal, komunikasi
+waktu nyata (*Stream Realtime*), pembuatan prototipe aplikasi (*Build Mode*),
+produksi media generatif (*Generate Media*), hingga transisi mulus ke produksi
+melalui **Google GenAI SDK** dan **Google Cloud Run**. Dengan memanfaatkan
+kendali *Run Settings* (*System Instructions*, *Temperature*, *Thinking*),
+perangkat terintegrasi (*Structured Output*, *Code Execution*, *Function
+Calling*, *Grounding with Google Search*, *URL Context*), serta *Compare Mode*,
+pengembang dan peneliti dapat mempercepat siklus inovasi AI dari gagasan awal
+menjadi layanan terverifikasi yang andal, aman, dan terukur.
+
+# Ucapan Terima Kasih {.unnumbered}
+
+Dokumen ini disusun menggunakan sistem publikasi ilmiah Quarto dan ekstensi
+format IEEE berbasis kelas `IEEEtran.cls` (v1.8b) [@quarto_docs; @shell_ieeetran],
+dengan merujuk pada dokumentasi resmi Google AI Studio dan Gemini API
+[@gais_portal; @gemini_api_docs; @genai_sdk].
