@@ -1,0 +1,12 @@
+{
+  "hash": "eb12a29ce735864d5ab929967818d8dc",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"Contoh Presentasi Quarto\"\nauthor: \"azral1962\"\ndate: today\nformat:\n  revealjs:\n    embed-resources: true\n    slide-number: true\n  pptx: default\n---\n\n## Ringkasan\n\nPresentasi ini dirender otomatis oleh GitHub Actions ke format **RevealJS** (`.html`) dan **PowerPoint** (`.pptx`).\n\n## Grafik Python (Jupyter)\n\n::: {.cell execution_count=1}\n\n::: {.cell-output .cell-output-display}\n![](presentasi_files/figure-pptx/cell-2-output-1.png){}\n:::\n:::\n\n\n## Selesai\n\nUbah atau tambahkan file `.qmd` lalu jalankan `git push` untuk merender ulang secara otomatis.\n\n",
+    "supporting": [
+      "presentasi_files/figure-pptx"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

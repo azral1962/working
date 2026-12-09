@@ -1,0 +1,17 @@
+{
+  "hash": "33aba86d4158ddde8e2eb5987e2b3d17",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Contoh Laporan Quarto\"\nauthor: \"azral1962\"\ndate: today\nformat:\n  html:\n    embed-resources: true\n    toc: true\n  pdf:\n    toc: true\n  docx:\n    toc: true\n---\n\n## Pendahuluan\n\nDokumen ini dirender otomatis oleh GitHub Actions saat `git push` ke format **HTML**, **PDF**, dan **DOCX**, dengan eksekusi kode **R** dan **Python**.\n\n## Contoh Kode R\n\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(ggplot2)\n\ndf_r <- data.frame(\n  x = 1:5,\n  y = c(2, 4, 3, 7, 9)\n)\n\nsummary(df_r)\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\n       x           y    \n Min.   :1   Min.   :2  \n 1st Qu.:2   1st Qu.:3  \n Median :3   Median :4  \n Mean   :3   Mean   :5  \n 3rd Qu.:4   3rd Qu.:7  \n Max.   :5   Max.   :9  \n```\n\n\n:::\n\n```{.r .cell-code}\nggplot(df_r, aes(x = x, y = y)) +\n  geom_line(color = \"#2563eb\", linewidth = 1) +\n  geom_point(size = 3, color = \"#1d4ed8\") +\n  labs(title = \"Contoh Grafik R (ggplot2)\", x = \"X\", y = \"Y\") +\n  theme_minimal()\n```\n\n::: {.cell-output-display}\n![](laporan_files/figure-pdf/unnamed-chunk-1-1.pdf){fig-pos='H'}\n:::\n:::\n\n\n## Contoh Kode Python\n\n\n::: {.cell}\n\n```{.python .cell-code}\nimport numpy as np\nimport pandas as pd\n\ndf_py = pd.DataFrame({\n    \"Bulan\": [\"Jan\", \"Feb\", \"Mar\", \"Apr\"],\n    \"Nilai\": [10, 15, 13, 20]\n})\n\nprint(df_py.to_string(index=False))\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\nBulan  Nilai\n  Jan     10\n  Feb     15\n  Mar     13\n  Apr     20\n```\n\n\n:::\n\n```{.python .cell-code}\nprint(f\"\\nRata-rata: {np.mean(df_py['Nilai']):.2f}\")\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\n\nRata-rata: 14.50\n```\n\n\n:::\n:::\n\n",
+    "supporting": [
+      "laporan_files/figure-pdf"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": null,
+    "postProcess": false
+  }
+}
