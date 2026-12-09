@@ -13,8 +13,9 @@ Workspace Quarto dengan auto-render otomatis lewat GitHub Actions saat `git push
    git commit -m "update dokumen"
    git push
    ```
-4. GitHub Actions akan otomatis merender semua `.qmd` ke folder `docs/` (termasuk `.nojekyll`) dan meng-commit hasilnya kembali ke branch `main`.
-5. Ambil hasil render ke Termux:
+4. GitHub Actions akan otomatis merender semua `.qmd` ke folder `docs/` (termasuk `.nojekyll`) serta menyimpan cache komputasi di `_freeze/` (`execute: freeze: auto`), sehingga pada push berikutnya hanya `.qmd` yang berubah yang dieksekusi ulang.
+5. Jika ingin memaksa eksekusi ulang semua dokumen (misal setelah update data/package), jalankan workflow secara manual dengan opsi `force_recompute: true` (`gh workflow run render-quarto.yml -f force_recompute=true`).
+6. Ambil hasil render ke Termux:
    ```bash
    git pull
    ```
@@ -26,10 +27,11 @@ Workspace Quarto dengan auto-render otomatis lewat GitHub Actions saat `git push
 
 ## Struktur File
 
-- `_quarto.yml` — Konfigurasi proyek Quarto (`output-dir: docs`).
+- `_quarto.yml` — Konfigurasi proyek Quarto (`output-dir: docs`, `freeze: auto`).
 - `.github/workflows/render-quarto.yml` — Workflow GitHub Actions (Quarto + TinyTeX + Python/Jupyter + R/knitr).
-- `requirements.txt` — Dependensi Python.
+- `requirements.txt` — Dependensi Python (`jupyter`, `matplotlib`, `plotly`, dll.).
 - `packages.R` — Dependensi R.
 - `index.qmd` — Halaman utama GitHub Pages.
 - `examples/` — Contoh dokumen (`laporan.qmd`) dan presentasi (`presentasi.qmd`).
+- `_freeze/` — Cache hasil eksekusi kode Quarto (otomatis disimpan oleh GitHub Actions).
 - `docs/` — Hasil render otomatis (di-generate oleh GitHub Actions & disajikan via GitHub Pages).

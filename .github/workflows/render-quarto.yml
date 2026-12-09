@@ -6,9 +6,15 @@ on:
       - main
     paths-ignore:
       - "docs/**"
+      - "_freeze/**"
       - "README.md"
       - ".gitignore"
   workflow_dispatch:
+    inputs:
+      force_recompute:
+        description: "Hapus _freeze dan eksekusi ulang semua dokumen"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,6 +33,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Restore Git file timestamps (for Quarto freeze)
+        run: |
+          git ls-files -z | while IFS= read -r -d '' file; do
+            mtime=$(git log -1 --format="%ct" -- "$file")
+            if [ -n "$mtime" ]; then
+              touch -d "@$mtime" "$file"
+            fi
+          done
 
       - name: Set up Quarto & TinyTeX
         uses: quarto-dev/quarto-actions/setup@v2
@@ -94,6 +109,10 @@ jobs:
           fi
 
           echo "Found ${#filtered[@]} .qmd file(s): ${filtered[*]}"
+          if [ "${{ inputs.force_recompute }}" = "true" ]; then
+            echo "Force recompute requested: clearing _freeze/"
+            rm -rf _freeze
+          fi
           rm -rf docs
           quarto render
           mkdir -p docs
@@ -108,6 +127,12 @@ jobs:
             git add -A docs/
           else
             git add -A docs/ 2>/dev/null || true
+          fi
+
+          if [ -d _freeze ]; then
+            git add -A _freeze/
+          else
+            git add -A _freeze/ 2>/dev/null || true
           fi
 
           if git diff --cached --quiet; then

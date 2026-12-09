@@ -4,6 +4,7 @@ project:
   render:
     - "**/*.qmd"
     - "!docs/"
+    - "!_freeze/"
 
 execute:
-  freeze: false
+  freeze: auto
