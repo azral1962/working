@@ -1,0 +1,676 @@
+---
+title: "Antigravity CLI (agy): Arsitektur, Kapabilitas, dan Referensi Lengkap Perintah Agen AI Berbasis Terminal"
+author:
+  - name: "Armein Z. R. Langi"
+    affiliations:
+      - name: "School of Electrical Engineering and Informatics, Institut Teknologi Bandung"
+        city: "Bandung"
+        country: "Indonesia"
+manuscript-note: "Technical Monograph prepared with Quarto and IEEEtran.cls, December 2026."
+running-head:
+  left: "Technical Guide on Google Antigravity CLI (agy), December 2026"
+  right: "A. Z. R. Langi: Antigravity CLI --- Arsitektur, Kapabilitas, dan Daftar Perintah"
+abstract: |
+  Google Antigravity CLI (\texttt{agy}) adalah antarmuka berbasis terminal
+  (\textit{Terminal User Interface}, TUI) sekaligus alat baris perintah yang
+  ringan dan cepat untuk berinteraksi dengan agen kecerdasan artifisial (AI)
+  Google Antigravity. Artikel teknis ini menguraikan secara sistematis arsitektur
+  ekosistem Antigravity CLI, spektrum kapabilitas yang dapat dijalankan---mulai
+  dari rekayasa perangkat lunak interaktif, orkestrasi multi-agen paralel
+  (\textit{subagents}, \textit{swarm}, \textit{teamwork}, dan \textit{dynamic
+  workflows}), kontrol keamanan berlapis dengan \textit{terminal sandbox}, hingga
+  eksekusi \textit{headless} untuk jalur CI/CD, kendali jarak jauh
+  (\textit{Remote Control}), dan interaksi suara. Selain itu, artikel ini
+  menyajikan katalog lengkap seluruh perintah yang dimiliki \texttt{agy}---meliputi
+  48 \textit{TUI slash commands}, 13 subperintah shell, 22 \textit{startup flags},
+  serta pintasan papan ketik bawaan---lengkap dengan penjelasan fungsi, pola
+  penggunaan, dan praktik terbaik konfigurasi.
+keywords:
+  - Antigravity CLI
+  - agy
+  - AI Coding Agent
+  - Terminal User Interface
+  - Multi-Agent Orchestration
+  - Model Context Protocol
+  - Headless Automation
+bibliography: agy-references.bib
+ieee-dropcap: true
+balance-columns: true
+biographies:
+  - name: "Armein Z. R. Langi"
+    text: "is with the School of Electrical Engineering and Informatics (STEI), Institut Teknologi Bandung (ITB), Bandung, Indonesia. His academic and technical interests include intelligent systems, software engineering workflows, distributed computing, and AI-assisted engineering environments."
+header-includes:
+  - \usepackage{booktabs}
+format:
+  ieee-pdf: default
+---
+
+# Pendahuluan
+
+Perkembangan agen kecerdasan artifisial (\textit{agentic AI}) telah menggeser
+paradigma pengembangan perangkat lunak dari sekadar pelengkapan kode pasif menuju
+kolaborasi otonom berbasis tujuan. Dalam ekosistem Google Antigravity,
+**Antigravity CLI (`agy`)** hadir sebagai antarmuka baris perintah dan *Terminal
+User Interface* (TUI) yang ringan, responsif, dan terintegrasi langsung dengan
+lingkungan shell pengembang [@agy_docs; @agy_features]. Berbeda dari antarmuka
+grafis yang menuntut perpindahan konteks, `agy` menjalankan mesin agen inti yang
+sama dengan Antigravity App langsung di dalam terminal lokal, sesi SSH jarak
+jauh, maupun jalur otomatisasi CI/CD.
+
+Secara teknis, `agy` dibangun di atas arsitektur agen terpadu yang menggabungkan
+model penalaran Gemini, mekanisme **Orchestrator** (pemisahan peran *Planner*
+dan *Executor* untuk efisiensi token dan kecepatan eksekusi), serta lapisan
+ekstensibilitas terbuka melalui *Skills*, *Rules*, *Model Context Protocol*
+(MCP), *JSON Hooks*, dan *Plugins* [@agy_features; @agy_mcp]. Pendekatan ini
+memungkinkan pengembang mengendalikan seluruh siklus kerja---eksplorasi basis
+kode, perancangan arsitektur, penyuntingan berkas, pengujian otomatis, hingga
+inspeksi *diff*---tanpa meninggalkan terminal.
+
+Artikel ini disusun sebagai panduan teknis komprehensif dalam format artikel
+IEEE menggunakan Quarto dan kelas `IEEEtran.cls` [@quarto_docs; @shell_ieeetran].
+Bagian II memaparkan arsitektur platform dan antarmuka TUI Antigravity CLI.
+Bagian III menguraikan secara mendalam apa saja yang dapat dilakukan menggunakan
+`agy`. Bagian IV menyajikan katalog lengkap serta penjelasan seluruh daftar
+perintah (`slash commands`, subperintah shell, *CLI startup flags*, dan pintasan
+papan ketik). Bagian V membahas konfigurasi `settings.json` dan praktik terbaik
+operasional, sebelum ditutup dengan kesimpulan pada Bagian VI.
+
+# Arsitektur dan Antarmuka Antigravity CLI
+
+## Posisi `agy` dalam Ekosistem Google Antigravity
+
+Google Antigravity dirancang sebagai platform pengembangan *AI-first* dengan
+satu inti agen bersama (*Antigravity Agent Core*) yang melayani beberapa
+permukaan klien: Antigravity CLI (`agy`), Antigravity App (desktop), Antigravity
+IDE, serta Antigravity Python SDK [@agy_docs]. Sebagaimana diperlihatkan pada
+@fig-ecosystem, `agy` berkomunikasi langsung dengan inti agen, mengakses lapisan
+ekstensibilitas (*Skills*, *Rules*, *MCP Servers*, *JSON Hooks*, *Plugins*), dan
+menjalankan aksi pada lapisan eksekusi (*Local Workspace*, *Terminal Sandbox*,
+maupun *Remote Agents* di awan).
+
+![Arsitektur ekosistem Google Antigravity yang memperlihatkan posisi Antigravity CLI (`agy`) terhadap inti agen, lapisan kustomisasi, dan lingkungan eksekusi.](images/agy-ecosystem.jpg){#fig-ecosystem fig-env="figure*" width="6.7in"}
+
+Salah satu komponen arsitektural penting pada inti agen adalah **Orchestrator**
+[@agy_features]. Ketika pengguna memilih mode Orchestrator lewat `/model`, tugas
+dipecah menjadi dua peran: model *Planner* berkapasitas besar untuk mengeksplorasi
+basis kode, menyusun rencana, dan meninjau progres; serta model *Executor* yang
+lebih cepat untuk menjalankan pencarian berkas, penyuntingan, kompilasi, dan
+pengujian. Pemisahan ini menjaga kualitas penalaran sekaligus menurunkan
+latensi dan konsumsi token per tugas.
+
+## Anatomi Antarmuka Terminal UI (TUI)
+
+Saat dijalankan melalui perintah `agy`, aplikasi membuka antarmuka TUI interaktif
+yang mendukung mode *inline* maupun *alternate screen* (`altScreenMode`).
+@fig-tui menggambarkan empat elemen struktural utama dalam sesi TUI `agy`:
+
+1. **Session Header**: menampilkan identitas workspace aktif, mode eksekusi
+   (`plan`, `default`, `accept-edits`, atau `auto`), dan model penalaran yang
+   sedang dipakai.
+2. **Diff & Response Stream**: menampilkan alur pemikiran ringkas (*trajectory*),
+   status pemanggilan alat (*tool calls*), serta pratinjau perubahan baris kode
+   (*diff*) secara waktu nyata.
+3. **Slash Command Menu**: menu *typeahead* interaktif yang langsung muncul saat
+   pengguna mengetik karakter `/` di kotak prompt, lengkap dengan pelengkapan
+   otomatis menggunakan tombol `Tab`.
+4. **Prompt & Status Bar**: area input instruksi (mendukung *default* maupun
+   *Vim modal editing*, `@`-mentions, dan tempel media lewat `Ctrl+V`) beserta
+   baris status yang dapat dikustomisasi melalui skrip JSON (*statusLine*).
+
+![Anatomi antarmuka Terminal UI (TUI) Antigravity CLI (`agy`) beserta empat zona interaksi utama.](images/agy-tui-interface.jpg){#fig-tui width="3.45in"}
+
+# Kapabilitas Utama Antigravity CLI
+
+Antigravity CLI bukan sekadar antarmuka tanya-jawab teks, melainkan lingkungan
+eksekusi agen rekayasa yang lengkap [@agy_features; @agy_best_practices].
+Kemampuan utamanya dapat dikelompokkan ke dalam tujuh domain fungsional.
+
+## Rekayasa Perangkat Lunak Interaktif di Terminal
+
+Di dalam workspace lokal, `agy` dapat membaca struktur proyek, mencari simbol
+kode lintas repositori (`/codesearch`), menyunting banyak berkas secara terkoordinasi,
+menjalankan perintah shell, serta menampilkan tinjauan perubahan baris demi baris
+melalui `/diff` [@agy_features]. Pengguna dapat merujuk berkas atau direktori
+secara presisi menggunakan sintaks `@path`, melampirkan tangkapan layar atau
+video *bug* UI lewat `Ctrl+V`, serta meninjau artefak rencana maupun laporan
+melalui panel `/artifact`.
+
+## Perencanaan Terstruktur dan Penalaran Mendalam
+
+Untuk tugas rekayasa yang kompleks dan ambigu, `agy` menyediakan alur kerja
+eksplorasi-perencanaan-eksekusi yang terstruktur [@agy_best_practices]:
+
+- **Wawancara Klarifikasi (`/grill-me`)**: agen mewawancarai pengguna satu
+  pertanyaan pada satu waktu lengkap dengan rekomendasi jawaban sebelum
+  keputusan desain dikunci.
+- **Rencana Implementasi (`/plan`)**: agen memetakan basis kode dan menyusun
+  artefak *Implementation Plan* yang dapat ditinjau sebelum kode diubah.
+- **Eksekusi Otonom Berbasis Target (`/goal`)**: agen bekerja terus-menerus
+  hingga kriteria keberhasilan terverifikasi selesai tanpa jeda menengah.
+- **Penalaran Mendalam Multi-Agen (`/boost`)**: menjalankan putaran penalaran
+  mendalam lintas perspektif dengan verifikasi ketat untuk masalah berisiko
+  tinggi.
+
+Siklus kerja terverifikasi yang direkomendasikan untuk tugas rekayasa otonom
+ditunjukkan pada Algoritma 1 [@agy_best_practices].
+
+```{=latex}
+\begin{algorithm}[H]
+\caption{Siklus Kerja Agen Terverifikasi di \texttt{agy}.}\label{alg:agy-loop}
+\begin{algorithmic}
+\STATE \textbf{Input:} Tugas $T$, ruang kerja $W$, aturan $R$ (\texttt{GEMINI.md})
+\STATE \textbf{Phase 1 --- Explore:} Pindai $W$ dengan \texttt{@}-mentions \& \texttt{/codesearch}
+\STATE \textbf{Phase 2 --- Plan:} Susun rencana artefak $P$ melalui \texttt{/plan} atau \texttt{/grill-me}
+\IF{pengguna menyetujui $P$}
+  \REPEAT
+    \STATE \textbf{Phase 3 --- Execute:} Terapkan perubahan kode \& delegasi subagen
+    \STATE \textbf{Phase 4 --- Verify:} Jalankan suite uji / build di \textit{terminal sandbox}
+    \IF{terdapat kegagalan uji}
+      \STATE Analisis log galat dan perbaiki rencana inkremental
+    \ENDIF
+  \UNTIL{semua uji lulus \textbf{atau} interupsi pengguna (\texttt{Esc})}
+  \STATE Tinjau perubahan akhir via \texttt{/diff} dan \texttt{/artifact}
+\ENDIF
+\end{algorithmic}
+\end{algorithm}
+```
+
+## Orkestrasi Multi-Agen Paralel dan Pengujian Browser
+
+Ketika pekerjaan mencakup banyak berkas atau membutuhkan beberapa sudut pandang
+sekaligus, `agy` mendukung empat pola orkestrasi paralel sebagaimana
+diilustrasikan pada @fig-multiagent [@agy_features]:
+
+1. **Subagents (`/agents`)**: agen utama mendelegasikan riset, kompilasi, atau
+   pengujian ke subagen terisolasi yang berjalan paralel dengan konteks bersih.
+   Pengguna dapat berpindah cepat ke subagen yang menunggu izin dengan `Alt+J`
+   atau menyetujuinya langsung dengan `Ctrl+K`.
+2. **Swarm (`/swarm` dan `/swarm board`)**: sekelompok agen pekerja (*workers*)
+   dan seorang *verifier* berkoordinasi melalui papan pesan bersama (*shared
+   message board*) yang dapat dipantau layar penuh lewat `Alt+S`.
+3. **Teamwork (`/teamwork`)**: tim kolaboratif multi-agen untuk proyek jangka
+   panjang berhorizon luas.
+4. **Dynamic Workflows (`/run-workflow`)**: agen menulis skrip Python singkat
+   untuk mengatur *fan-out* paralel, *pipeline* bertahap, dan agregasi hasil
+   antar-agen secara terprogram.
+5. **Browser Subagent (`/browser`)**: mengendalikan Google Chrome lokal melalui
+   Chrome DevTools MCP dalam konteks subagen terisolasi untuk uji antarmuka,
+   inspeksi galat konsol/jaringan, audit Lighthouse, *trace* performa, dan
+   tangkapan layar.
+
+![Mekanisme orkestrasi multi-agen pada Antigravity CLI meliputi Subagents, Swarm, dan Dynamic Workflows yang bermuara pada panel tinjauan terpadu.](images/agy-multiagent-workflow.jpg){#fig-multiagent fig-env="figure*" width="6.7in"}
+
+## Kontrol Keamanan Berlapis dan Terminal Sandbox
+
+Keamanan eksekusi menjadi fondasi utama `agy` melalui konsep *secure by default*
+[@agy_features; @agy_sandbox]. Sebagaimana ditunjukkan pada @fig-modes, pengguna
+dapat memilih spektrum otonomi lewat empat **execution modes** (dapat diganti
+cepat memakai `Shift+Tab` atau flag `--mode`): `plan` (hanya riset dan
+perencanaan), `default` (selalu meminta izin sebelum menyunting atau menjalankan
+shell), `accept-edits` (menyetujui otomatis penyuntingan berkas workspace), dan
+`auto` (mengaktifkan *OS Terminal Sandbox* otomatis serta mengevaluasi perintah
+di luar sandbox sehingga hanya tindakan berisiko atau tidak reversibel yang
+meminta konfirmasi).
+
+Di bawah mode eksekusi, lapisan pertahanan mendalam (*defense-in-depth*)
+menggabungkan isolasi sistem operasi (`--sandbox` / `enableTerminalSandbox`),
+preset izin alat (`strict`, `request-review`, `proceed-in-sandbox`,
+`always-proceed`), batasan direktori workspace (`allowNonWorkspaceAccess`),
+serta aturan eksplisit `allow`, `ask`, dan `deny` pada `settings.json`
+[@agy_cli_ref; @agy_sandbox].
+
+![Spektrum mode eksekusi Antigravity CLI dari kendali penuh manusia hingga otonomi tinggi yang ditopang lapisan keamanan berlapis.](images/agy-execution-modes.jpg){#fig-modes fig-env="figure*" width="6.6in"}
+
+## Kustomisasi dan Ekstensibilitas Ekosistem
+
+Antigravity CLI dapat disesuaikan secara mendalam dengan kebutuhan tim maupun
+proyek individual [@agy_features; @agy_mcp]:
+
+- **Rules (`GEMINI.md` / `AGENTS.md`)**: instruksi permanen berisi standar kode,
+  konvensi arsitektur, dan perintah pengujian yang otomatis dibaca saat sesi
+  dimulai.
+- **Skills (`/skills`)**: direktori prosedur berbasis berkas `SKILL.md` yang
+  dimuat agen secara kontekstual untuk tugas spesifik.
+- **MCP Servers (`/mcp` dan `agy mcp`)**: menghubungkan agen ke basis data, API
+  internal, serta perkakas lokal melalui *Model Context Protocol*.
+- **JSON Hooks (`/hooks`)**: menjalankan skrip shell lokal pada titik kritis
+  siklus eksekusi agen (misalnya *pre-flight* sebelum pemanggilan alat atau
+  *post-format* setelah penyuntingan).
+- **Plugins (`/plugin` dan `agy plugin`)**: paket terpadu yang membundel
+  *skills*, *agents*, *rules*, server MCP, dan *hooks* dalam satu unit instalasi.
+- **Pembelajaran Sesi (`/learn`)**: menangkap koreksi dari sesi aktif dan
+  mengusulkannya sebagai *rule* atau *skill* permanen.
+
+## Otomasi Headless, Remote Control, Remote Agents, dan Suara
+
+Di luar penggunaan TUI interaktif lokal, @fig-cicd memperlihatkan tiga kapabilitas
+integrasi lintas lingkungan yang membedakan `agy` [@agy_features; @agy_cli_ref]:
+
+1. **Mode Headless & CI/CD (`-p` / `--print`)**: mengeksekusi prompt secara
+   non-interaktif dalam skrip shell, *Git hooks*, atau *pipeline* CI dengan
+   keluaran terstruktur (`text`, `json`, `stream-json`) dan penegakan skema
+   lewat `--json-schema`.
+2. **Remote Control & Remote Agents**: `agy remote-control` memungkinkan sesi
+   lokal dipantau dan disetujui dari peramban web atau ponsel, sementara
+   `--remote-agent` menjalankan sesi agen di lingkungan terkelola Google
+   sehingga tugas tetap berjalan meski komputer lokal sedang tidur atau luring.
+3. **Interaksi Suara & Jembatan Audio SSH**: `/voice live` (`F6`) membuka
+   percakapan suara dua arah waktu nyata, `/voice dictate` (`F5`) mendiktekan
+   prompt ke kotak input, dan `agy mic-serve` mengalirkan mikrofon lokal ke sesi
+   `agy` pada server jarak jauh lewat SSH.
+
+![Alur integrasi mode headless CI/CD, Remote Control dan Remote Agents, serta interaksi suara lewat jembatan audio SSH pada Antigravity CLI.](images/agy-cicd-remote.jpg){#fig-cicd fig-env="figure*" width="6.7in"}
+
+## Manajemen Konteks dan Siklus Hidup Percakapan
+
+Untuk menjaga efisiensi token dan kontinuitas kerja pada proyek besar, `agy`
+menyediakan kontrol riwayat sesi yang granular [@agy_best_practices]: melanjutkan
+sesi lama (`/resume`, `-c`, `--conversation`), memadatkan konteks panjang menjadi
+*checkpoint* ringkas (`/compact`), bercabang ke eksperimen paralel tanpa merusak
+alur utama (`/fork`), memutar balik percakapan ke titik stabil sebelumnya
+(`/rewind`), menanyakan pertanyaan sampingan di latar belakang tanpa mengganggu
+konteks utama (`/btw`), serta menjadwalkan pengingat atau eksekusi berkala
+(`/schedule`).
+
+# Daftar Lengkap Perintah Antigravity CLI dan Penjelasannya
+
+Antarmuka perintah `agy` terorganisasi ke dalam empat pilar utama: *TUI Slash
+Commands*, *Shell Subcommands*, *CLI Startup Flags*, dan *Default Keybindings*
+[@agy_cli_ref]. Taksonomi keempat pilar tersebut diringkas pada @fig-taxonomy,
+sedangkan distribusi kuantitatif jumlah perintah pada tiap kategori disajikan
+pada @fig-cmd-stats.
+
+![Taksonomi empat pilar antarmuka perintah pada Antigravity CLI (`agy`).](images/agy-command-taxonomy.jpg){#fig-taxonomy fig-env="figure*" width="6.6in"}
+
+```{python}
+#| label: fig-cmd-stats
+#| fig-cap: "Distribusi kuantitatif antarmuka perintah resmi Antigravity CLI (agy) berdasarkan empat pilar dan subkategori fungsional."
+#| echo: false
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+categories = [
+    "Slash: Utilities & Account",
+    "Slash: Tools & Tasks",
+    "Slash: Config & Model",
+    "Slash: Planning & Reasoning",
+    "Slash: Conversations",
+    "CLI Startup Flags",
+    "Shell Subcommands",
+    "Default Keybindings"
+]
+counts = [16, 13, 7, 7, 5, 22, 13, 30]
+colors = [
+    "#00629B", "#00629B", "#00629B", "#00629B", "#00629B",
+    "#0F294A", "#009CA6", "#059669"
+]
+
+fig, ax = plt.subplots(figsize=(3.45, 2.45), dpi=300)
+y_pos = np.arange(len(categories))
+bars = ax.barh(y_pos, counts, color=colors, height=0.66, edgecolor="none")
+
+ax.set_yticks(y_pos)
+ax.set_yticklabels(categories, fontsize=7.2, color="#1E293B")
+ax.invert_yaxis()
+ax.set_xlabel("Jumlah Perintah / Pintasan", fontsize=7.5, color="#0F294A", fontweight="bold")
+ax.set_xlim(0, 35)
+ax.grid(axis="x", linestyle="--", alpha=0.35, color="#94A3B8")
+ax.set_axisbelow(True)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+ax.spines["left"].set_color("#CBD5E1")
+ax.spines["bottom"].set_color("#CBD5E1")
+ax.tick_params(axis="x", labelsize=7, colors="#475569")
+
+for bar, c in zip(bars, counts):
+    ax.text(
+        bar.get_width() + 0.6,
+        bar.get_y() + bar.get_height() / 2,
+        str(c),
+        va="center",
+        ha="left",
+        fontsize=7,
+        fontweight="bold",
+        color="#0F294A",
+    )
+
+plt.tight_layout(pad=0.5)
+plt.show()
+```
+
+Secara keseluruhan terdapat 48 *TUI slash commands* inti, 13 subperintah shell
+mandiri, 22 *startup flags*, dan 30 pintasan papan ketik bawaan. Subbagian
+berikut merinci seluruh daftar perintah tersebut beserta penjelasan fungsinya
+berdasarkan dokumentasi resmi Antigravity CLI [@agy_cli_ref].
+
+## TUI Slash Commands (`/`)
+
+*Slash commands* dijalankan langsung di dalam kotak prompt TUI dengan mengetik
+awalan `/`. Agar mudah dirujuk, seluruh 48 perintah dikelompokkan menjadi empat
+tabel kategori.
+
+### Perencanaan, Penalaran, dan Orkestrasi Multi-Agen
+
+Kelompok pertama (Tabel I) mencakup perintah tingkat tinggi yang mengatur cara
+agen merancang solusi, menalar secara mendalam, dan mengoordinasikan banyak
+agen sekaligus. Perintah `/plan` dan `/grill-me` ideal digunakan pada awal tugas
+besar agar spesifikasi jelas sebelum modifikasi kode dilakukan. Untuk eksekusi
+berhorizon panjang, `/goal` menghilangkan jeda konfirmasi antar-tahap, `/boost`
+mengaktifkan putaran penalaran mendalam, sementara `/swarm`, `/teamwork`,
+`/agents`, dan `/browser` membuka eksekusi paralel lintas subagen.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Daftar TUI Slash Commands --- Kategori Perencanaan, Penalaran, dan Multi-Agen}
+\label{tbl-slash-plan}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.65in}p{0.95in}p{4.25in}@{}}
+\toprule
+\textbf{Perintah} & \textbf{Kategori} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{/plan [task]} & Planning & Mengeksplorasi basis kode, mengklarifikasi kebutuhan, dan menyusun artefak \textit{Implementation Plan} yang dapat ditinjau sebelum eksekusi. \\
+\texttt{/grill-me [task]} & Planning & Meminta agen mewawancarai pengguna satu pertanyaan demi satu pertanyaan (disertai opsi rekomendasi) guna menyepakati keputusan desain. \\
+\texttt{/goal <objective>} & Reasoning & Menjalankan agen secara otonom tanpa jeda menengah hingga target objektif terverifikasi selesai sepenuhnya. \\
+\texttt{/boost <task>} & Reasoning & Menjalankan putaran penalaran mendalam multi-agen secara \textit{on-demand} untuk tugas kompleks (paket berbayar). \\
+\texttt{/swarm <task>} & Reasoning & Meluncurkan kawanan (\textit{swarm}) pekerja bernama dan seorang \textit{verifier} yang berkoordinasi pada papan pesan bersama. \\
+\texttt{/swarm board} & Reasoning & Membuka papan pemantauan langsung (\textit{live swarm board}) dalam tampilan layar penuh (pintasan \texttt{Alt+S}). \\
+\texttt{/teamwork <task>} & Reasoning & Meluncurkan tim kolaboratif multi-agen otonom untuk proyek berhorizon panjang (paket berbayar). \\
+\texttt{/agents} & Tools \& Tasks & Membuka panel \textit{Agent Manager} untuk beralih antar-agen kustom dan memantau status subagen latar belakang. \\
+\texttt{/browser <task>} & Tools \& Tasks & Mendelegasikan penjelajahan web, verifikasi UI, dan \textit{debugging} peramban ke subagen browser melalui Chrome DevTools MCP. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+### Manajemen Percakapan dan Siklus Hidup Sesi
+
+Kelompok kedua (Tabel II) mengendalikan riwayat percakapan, percabangan sesi,
+pemadatan jendela konteks, dan navigasi antar-utas (*threads*). Penggunaan
+`/compact` secara berkala di antara tonggak tugas sangat efektif menjaga biaya
+token tetap rendah, sedangkan `/fork` dan `/rewind` bertindak sebagai jaring
+pengaman saat mengeksplorasi solusi eksperimental.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Daftar TUI Slash Commands --- Kategori Manajemen Percakapan dan Sesi}
+\label{tbl-slash-conv}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.65in}p{1.35in}p{3.85in}@{}}
+\toprule
+\textbf{Perintah} & \textbf{Alias} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{/clear} & \texttt{/new} & Membersihkan tampilan terminal dan memulai konteks percakapan baru yang segar. \\
+\texttt{/resume} & \texttt{/switch}, \texttt{/conversation} & Membuka panel pemilih percakapan untuk mencari dan melanjutkan utas percakapan terdahulu. \\
+\texttt{/fork [project\_id]} & \texttt{/branch} & Mencabangkan percakapan aktif menjadi sesi paralel baru, opsional pada proyek berbeda. \\
+\texttt{/rewind} & \texttt{/undo} & Memutar balik riwayat percakapan ke pesan sebelumnya untuk membatalkan langkah yang keliru. \\
+\texttt{/compact [msg]} & --- & Merangkum percakapan menjadi \textit{compaction checkpoint} agar jendela konteks lebih lega, lalu opsional melanjutkan dengan pesan baru. \\
+\texttt{/rename <name>} & --- & Mengubah judul atau nama utas percakapan yang sedang aktif agar mudah ditemukan kembali. \\
+\texttt{/btw <query>} & --- & Mengajukan pertanyaan sampingan di latar belakang tanpa mengganggu alur percakapan utama. \\
+\texttt{/copy [n|btw]} & --- & Menyalin respons terakhir agen, respons ke-$n$ terakhir, atau jawaban \texttt{/btw} terbaru ke papan klip. \\
+\texttt{/exit} & \texttt{/quit} & Menutup sesi TUI Antigravity CLI dan mengembalikan kendali ke shell host. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+### Alat Pengembang, Kustomisasi, dan Otomasi
+
+Kelompok ketiga (Tabel III) menghimpun perintah operasional yang menghubungkan
+agen dengan kode sumber, sistem berkas, server MCP, plugin, skrip *hooks*,
+jadwal otomatis, kendali jarak jauh, serta masukan suara. Melalui `/diff` dan
+`/artifact`, pengguna mempertahankan kendali audit penuh terhadap setiap
+perubahan yang dihasilkan agen.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Daftar TUI Slash Commands --- Kategori Alat Pengembang, Kustomisasi, dan Otomasi}
+\label{tbl-slash-tools}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.85in}p{0.95in}p{4.05in}@{}}
+\toprule
+\textbf{Perintah} & \textbf{Alias} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{/artifact} & --- & Membuka panel \textit{Artifact Review} untuk meninjau dokumen rencana, laporan, atau berkas keluaran agen. \\
+\texttt{/diff} & --- & Membuka penampil \textit{diff} interaktif untuk memeriksa perubahan workspace, giliran agen, dan riwayat commit. \\
+\texttt{/codesearch <query>} & \texttt{/cs}, \texttt{/search} & Membuka panel pencarian kode interaktif lintas seluruh berkas di dalam workspace aktif. \\
+\texttt{/tasks} & --- & Membuka panel \textit{Task Manager} untuk memantau log dan status perintah shell yang berjalan di latar belakang. \\
+\texttt{/schedule <when> <task>} & --- & Mengatur pewaktu satu kali (\textit{one-shot timer}) atau jadwal \textit{cron} berulang yang membangunkan agen secara otomatis. \\
+\texttt{/skills [reload]} & --- & Menelusuri \textit{Agent Skills} lokal maupun global yang termuat; subperintah \texttt{reload} memuat ulang definisi dari disk. \\
+\texttt{/mcp} & --- & Membuka pengelola server \textit{Model Context Protocol} (MCP) untuk memeriksa koneksi dan daftar alat eksternal. \\
+\texttt{/hooks} & --- & Menelusuri skrip \textit{JSON hooks} aktif yang berjalan pada tahap \textit{pre-flight} maupun \textit{post-format}. \\
+\texttt{/plugin} & \texttt{/plugins} & Membuka \textit{Plugins Manager} interaktif atau menjalankan aksi \texttt{install}, \texttt{uninstall}, \texttt{enable}, \texttt{disable}, dan \texttt{list}. \\
+\texttt{/learn [instruction]} & --- & Merekam koreksi atau pola solusi dari sesi berjalan menjadi proposal \textit{rule} atau \textit{skill} permanen. \\
+\texttt{/agy-customizations} & --- & Memuat referensi sistem kustomisasi agar agen dapat membuat, memperbaiki, atau menjelaskan \textit{rules}, \textit{skills}, \textit{hooks}, \textit{plugins}, dan MCP. \\
+\texttt{/add-dir <path>} & --- & Menambahkan direktori tambahan ke dalam cakupan workspace sesi yang sedang aktif. \\
+\texttt{/open <path>} & --- & Membuka berkas atau direktori tertentu langsung di dalam editor eksternal bawaan sistem. \\
+\texttt{/remote-control [on/off]} & --- & Mengaktifkan atau menonaktifkan kendali jarak jauh (\textit{Remote Control}) untuk sesi terminal berjalan. \\
+\texttt{/voice [live|dictate]} & \texttt{/record} & Berbicara dua arah dengan agen (\texttt{live}) atau mendiktekan prompt suara (\texttt{dictate}); \texttt{/record} selalu menjalankan dikte. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+### Konfigurasi, Utilitas Sistem, dan Akun
+
+Kelompok keempat (Tabel IV) menyediakan kendali penuh terhadap pemilihan model,
+tingkat usaha penalaran (*reasoning effort*), kebijakan izin alat, tampilan
+status, kuota akun, dokumentasi bawaan, dan autentikasi.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Daftar TUI Slash Commands --- Kategori Konfigurasi, Utilitas Sistem, dan Akun}
+\label{tbl-slash-config}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.85in}p{0.95in}p{4.05in}@{}}
+\toprule
+\textbf{Perintah} & \textbf{Alias} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{/config} & \texttt{/settings} & Membuka editor pengaturan interaktif untuk memodifikasi opsi pada \texttt{settings.json}. \\
+\texttt{/model [m] [prompt]} & --- & Memilih model penalaran bawaan (persisten lintas sesi) atau menjalankan satu prompt pada model tertentu secara instan. \\
+\texttt{/effort [level]} & --- & Memeriksa atau mengatur tingkat usaha penalaran model aktif (\texttt{low} hingga \texttt{max}, bergantung pada model). \\
+\texttt{/permissions} & --- & Membuka panel pengelola izin alat interaktif untuk meninjau dan mengatur aturan \textit{allow}, \textit{ask}, serta \textit{deny}. \\
+\texttt{/keybindings} & --- & Membuka editor pintasan papan ketik interaktif guna menyesuaikan kombinasi tombol TUI. \\
+\texttt{/statusline} & --- & Membuka tampilan kustomisasi baris status terminal bagian bawah. \\
+\texttt{/title [on/off]} & --- & Mengaktifkan, menonaktifkan, atau mengatur pembaruan judul jendela terminal secara dinamis. \\
+\texttt{/context} & --- & Membuka panel visualisasi pemakaian jendela konteks (\textit{context window}) dan distribusi token sesi aktif. \\
+\texttt{/usage} & \texttt{/quota} & Menampilkan ringkasan penggunaan kuota model akun saat ini. \\
+\texttt{/credits} & --- & Menampilkan sisa kredit AI yang tersedia beserta tautan pembelian tambahan. \\
+\texttt{/changelog} & --- & Membuka penampil catatan rilis interaktif atau mencetak riwayat perubahan CLI pada mode \textit{headless}. \\
+\texttt{/help} & --- & Membuka panel bantuan bawaan yang menampilkan ringkasan perintah dan pintasan papan ketik. \\
+\texttt{/antigravity-guide [q]} & --- & Menanyakan cara penggunaan atau konfigurasi Antigravity dan memperoleh jawaban dari dokumentasi resmi. \\
+\texttt{/feedback} & --- & Membuka panel pengiriman umpan balik mengenai kinerja atau kendala aplikasi. \\
+\texttt{/logout} & --- & Memutuskan profil akun aktif dan menghapus token autentikasi dari penyimpanan kredensial aman. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Subperintah Shell Mandiri (`agy <subcommand>`)
+
+Selain *slash commands* di dalam TUI, `agy` menyediakan 13 subperintah mandiri
+yang dapat dieksekusi langsung dari shell (Bash, Zsh, PowerShell) tanpa membuka
+sesi interaktif (Tabel V) [@agy_cli_ref]. Subperintah ini penting untuk
+administrasi lingkungan, integrasi editor melalui protokol ACP, manajemen daemon
+jarak jauh, dan automasi skrip.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Daftar Subperintah Shell Mandiri (\texttt{agy <subcommand>})}
+\label{tbl-subcommands}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.75in}p{5.10in}@{}}
+\toprule
+\textbf{Subperintah} & \textbf{Penjelasan Fungsi dan Sub-opsi} \\
+\midrule
+\texttt{agy acp} & Menjalankan server stdio \textit{Agent Client Protocol} (ACP) untuk integrasi langsung dengan klien atau editor eksternal. \\
+\texttt{agy agents} (\texttt{agent}) & Menampilkan daftar seluruh agen kustom yang tersedia dan siap dipilih melalui flag \texttt{--agent}. \\
+\texttt{agy changelog} & Mencetak daftar perubahan (\textit{changelog}) dan catatan rilis terbaru Antigravity CLI. \\
+\texttt{agy conversations} & Mengelola riwayat percakapan tersimpan melalui aksi \texttt{list}, \texttt{clean}, dan \texttt{compact}. \\
+\texttt{agy help} & Menampilkan informasi bantuan penggunaan untuk perintah utama maupun subperintah spesifik. \\
+\texttt{agy install} & Mengonfigurasi variabel lingkungan \texttt{PATH} dan pengaturan shell pasca-instalasi. \\
+\texttt{agy mcp} & Mengelola server MCP dari baris perintah melalui sub-aksi \texttt{add}, \texttt{remove}, \texttt{list}, \texttt{enable}, dan \texttt{disable}. \\
+\texttt{agy mic-serve} & Menyajikan aliran mikrofon dari mesin lokal menuju sesi Antigravity CLI yang berjalan pada host lain (misal via SSH). \\
+\texttt{agy models} & Menampilkan daftar model penalaran yang tersedia untuk akun dan dapat dipakai dengan flag \texttt{--model}. \\
+\texttt{agy plugin} (\texttt{plugins}) & Mengelola siklus hidup plugin via \texttt{install}, \texttt{uninstall}, \texttt{list}, \texttt{enable}, dan \texttt{disable}. \\
+\texttt{agy remote-control} & Mengelola daemon latar belakang \textit{Remote Control} melalui perintah \texttt{start}, \texttt{status}, dan \texttt{stop}. \\
+\texttt{agy update} & Memperbarui biner Antigravity CLI ke versi rilis terbaru secara otomatis. \\
+\texttt{agy usage} & Menampilkan kuota model tanpa membuka TUI; mendukung \texttt{--json} atau \texttt{--output-format} (\texttt{text}, \texttt{json}, \texttt{stream-json}) untuk skrip. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Flag Baris Perintah (CLI Startup & Headless Flags)
+
+Saat memulai `agy`, pengguna dapat meneruskan *startup flags* untuk menimpa
+konfigurasi sesi, menyambung percakapan, mengaktifkan isolasi sandbox, atau
+menjalankan mode *headless* non-interaktif (Tabel VI) [@agy_cli_ref]. Flag
+`-p` yang dipadukan dengan `--output-format json` dan `--json-schema`
+memungkinkan keluaran agen langsung diurai oleh perkakas seperti `jq` atau
+digunakan sebagai gerbang validasi otomatis pada CI/CD.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Daftar Flag Baris Perintah (\textit{CLI Startup \& Headless Flags})}
+\label{tbl-flags}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{2.05in}p{0.85in}p{3.95in}@{}}
+\toprule
+\textbf{Flag} & \textbf{Bawaan} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{--mode <mode>} & \texttt{""} & Menetapkan mode eksekusi sesi: \texttt{accept-edits}, \texttt{auto} (butuh terminal sandbox), atau \texttt{plan}. \\
+\texttt{--model <name>} & --- & Memilih model penalaran untuk sesi berjalan (lihat daftar lewat \texttt{agy models}). \\
+\texttt{--effort <level>} & --- & Menetapkan tingkat penalaran (\texttt{none}, \texttt{low}, \texttt{medium}, \texttt{high}, \texttt{xhigh}, \texttt{max}) sesuai dukungan model. \\
+\texttt{--agent <name>} & --- & Memilih definisi agen kustom untuk sesi aktif (lihat \texttt{agy agents}). \\
+\texttt{--add-dir <path>} & \texttt{[]} & Menambahkan direktori tambahan ke workspace (dapat diulang berkali-kali). \\
+\texttt{-c}, \texttt{--continue} & \texttt{false} & Langsung melanjutkan percakapan paling terakhir pada workspace. \\
+\texttt{-r}, \texttt{--conversation}, \texttt{--resume} & --- & Melanjutkan percakapan terdahulu berdasarkan ID percakapan tertentu. \\
+\texttt{-i}, \texttt{--prompt-interactive} & --- & Menjalankan prompt awal secara interaktif lalu meneruskan sesi TUI. \\
+\texttt{-p}, \texttt{--print}, \texttt{--prompt} & --- & Menjalankan satu prompt secara non-interaktif (\textit{headless}), mencetak jawaban, lalu keluar. \\
+\texttt{--output-format <fmt>} & \texttt{text} & Format keluaran mode \textit{print}: \texttt{text}, \texttt{json}, atau \texttt{stream-json}. \\
+\texttt{--input-format <fmt>} & \texttt{text} & Format masukan mode \textit{print}: \texttt{text} atau \texttt{stream-json} (NDJSON per baris dari \texttt{stdin}). \\
+\texttt{--json-schema <schema>} & --- & String atau path berkas JSON Schema untuk memaksa format keluaran terstruktur pada mode \textit{print}. \\
+\texttt{--print-timeout <dur>} & \texttt{0s} & Batas waktu eksekusi mode \textit{print}; \texttt{0} berarti menunggu hingga giliran tuntas. \\
+\texttt{--disable-slash-commands} & \texttt{false} & Menonaktifkan ekspansi \textit{slash command} dan \textit{skill} pada mode \textit{print}. \\
+\texttt{--sandbox} & \texttt{false} & Mengaktifkan pembatasan \textit{terminal sandbox} tingkat sistem operasi. \\
+\texttt{--dangerously-skip-permissions} & \texttt{false} & Menyetujui otomatis seluruh permintaan izin alat tanpa konfirmasi (gunakan hati-hati di lingkungan terisolasi). \\
+\texttt{--remote-control} & \texttt{false} & Membuka koneksi \textit{Remote Control} otomatis sejak sesi CLI dimulai. \\
+\texttt{--remote-agent} & \texttt{false} & Menjalankan percakapan pada \textit{Remote Agents} di awan (dipadukan dengan \texttt{--project} bila perlu). \\
+\texttt{--project <id|name>} & --- & Menentukan ID atau nama proyek untuk sesi aktif (lokal maupun remote). \\
+\texttt{--new-project} & \texttt{false} & Membuat proyek baru sekaligus membukanya untuk sesi ini. \\
+\texttt{--settings <json|path>} & --- & Menyuntikkan konfigurasi \texttt{settings.json} sementara khusus sesi berjalan tanpa menyimpannya ke disk. \\
+\texttt{--log-file <path>} & --- & Mengarahkan lokasi penulisan berkas log diagnostik CLI ke path khusus. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Pintasan Papan Ketik Bawaan (Default Keybindings)
+
+Untuk memaksimalkan kecepatan kerja tanpa tetikus, `agy` menyertakan pintasan
+papan ketik yang terbagi atas kontrol global, penyuntingan prompt, navigasi, dan
+konfirmasi izin (Tabel VII) [@agy_cli_ref]. Seluruh pemetaan ini dapat diubah
+sewaktu-waktu melalui perintah `/keybindings`, dan pengguna Vim dapat
+mengaktifkan penyuntingan modal melalui `"editorMode": "vim"`.
+
+```{=latex}
+\begin{table*}[!t]
+\centering
+\caption{Ringkasan Pintasan Papan Ketik Bawaan (\textit{Default Keybindings})}
+\label{tbl-keybindings}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.65in}p{1.55in}p{3.65in}@{}}
+\toprule
+\textbf{Tombol} & \textbf{Perintah TUI} & \textbf{Perilaku Aksi} \\
+\midrule
+\texttt{Esc} / \texttt{Esc} (2$\times$) & \texttt{cli.escape} & Menutup panel atau menghentikan aliran respons; tekan dua kali pada prompt kosong untuk mode transkrip/\textit{rewind}. \\
+\texttt{Ctrl+C} / \texttt{Ctrl+D} & \texttt{cli.escape} / \texttt{cli.exit} & \texttt{Ctrl+C} menginterupsi giliran agen (2$\times$ saat diam untuk keluar); \texttt{Ctrl+D} keluar bila prompt kosong. \\
+\texttt{Ctrl+L} & \texttt{cli.clear\_screen} & Menyegarkan dan membersihkan buffer visual terminal. \\
+\texttt{Enter} / \texttt{Shift+Enter} & \texttt{cli.enter} / \texttt{insert\_newline} & \texttt{Enter} mengirim prompt; \texttt{Shift+Enter} atau \texttt{Ctrl+J} menyisipkan baris baru tanpa mengirim. \\
+\texttt{Shift+Tab} & \texttt{cli.cycle\_mode} & Berpindah siklus mode eksekusi (\texttt{default} $\rightarrow$ \texttt{accept-edits} $\rightarrow$ \texttt{auto} $\rightarrow$ \texttt{plan}). \\
+\texttt{Ctrl+V} / \texttt{Ctrl+G} & \texttt{edit.paste} / \texttt{open\_editor} & \texttt{Ctrl+V} menempel media/gambar ke prompt; \texttt{Ctrl+G} menyunting prompt di editor eksternal (\texttt{\$EDITOR}). \\
+\texttt{Ctrl+O} / \texttt{Ctrl+R} & \texttt{toggle\_trajectory} / \texttt{review} & \texttt{Ctrl+O} membentangkan/melipat detail penalaran alat; \texttt{Ctrl+R} membuka panel \textit{Artifact Review}. \\
+\texttt{Alt+J} / \texttt{Ctrl+K} & \texttt{subagent.jump} / \texttt{approve\_fast} & \texttt{Alt+J} melompat ke subagen yang menunggu izin; \texttt{Ctrl+K} menyetujui aksi subagen secara instan. \\
+\texttt{Alt+S} / \texttt{Alt+X} & \texttt{swarm.board} / \texttt{dismiss} & \texttt{Alt+S} membuka papan swarm layar penuh; \texttt{Alt+X} menutup baris status swarm yang selesai. \\
+\texttt{F5} / \texttt{F6} / \texttt{Shift+F6} / \texttt{F7} & \texttt{voice.*} / \texttt{live.*} & \texttt{F5} mulai/henti dikte suara; \texttt{F6} mulai/bisukan panggilan suara langsung; \texttt{Shift+F6} bisu; \texttt{F7} akhiri panggilan. \\
+$\uparrow$/$\downarrow$, \texttt{PgUp}/\texttt{PgDn}, \texttt{Tab} & \texttt{navigation.*} & Navigasi daftar menu, gulir halaman teks, dan pelengkapan otomatis \textit{slash command} dengan \texttt{Tab}. \\
+\texttt{y} / \texttt{n} / \texttt{Shift+A} & \texttt{confirm.yes} / \texttt{no} & Menyetujui atau menolak usulan alat/artefak; \texttt{Shift+A} menyetujui seluruh artefak di panel tinjauan sekaligus. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+# Konfigurasi dan Praktik Terbaik Operasional
+
+Konfigurasi persisten Antigravity CLI disimpan dalam berkas JSON pada lokasi
+`~/.gemini/antigravity-cli/settings.json` [@agy_cli_ref]. Berkas ini mendukung
+validasi skema otomatis di editor modern melalui kunci `"$schema"`. Contoh
+konfigurasi seimbang antara produktivitas dan keamanan adalah sebagai berikut:
+
+```json
+{
+  "$schema": "https://antigravity.google/schemas/v1/settings.json",
+  "agentMode": "auto",
+  "colorScheme": "tokyo night",
+  "toolPermission": "proceed-in-sandbox",
+  "enableTerminalSandbox": true,
+  "verbosity": "medium",
+  "notifications": true,
+  "permissions": {
+    "allow": ["command(git)", "command(npm test)"],
+    "deny": ["command(rm -rf)"]
+  }
+}
+```
+
+Beberapa kunci penting lainnya meliputi `altScreenMode` (`default`, `always`,
+`never`), `editorMode` (`default` atau `vim`), `artifactReviewPolicy`
+(`asks-for-review` atau `always-proceed`), `queuedMessages` (`queue` atau
+`send-immediately`), `historySize` (bawaan `2000`), serta konfigurasi objek
+lanjutan `statusLine`, `title`, dan `sandboxProxy` [@agy_cli_ref].
+
+Untuk memperoleh hasil optimal saat memakai `agy` sehari-hari, lima praktik
+terbaik berikut sangat disarankan [@agy_best_practices]:
+
+1. **Bangun loop verifikasi otomatis**: sertakan perintah uji unit, *linter*,
+   atau kompilasi pada prompt agar agen dapat memverifikasi setiap perubahan
+   secara mandiri sebelum selesai.
+2. **Pisahkan fase eksplorasi, perencanaan, dan eksekusi**: gunakan `/plan` atau
+   `/grill-me` untuk perubahan lintas banyak modul sebelum menyentuh kode.
+3. **Perkayaan konteks secara selektif**: gunakan `@path` untuk menunjuk berkas
+   sasaran secara tepat, dan jalankan `/compact` di antara tonggak kerja agar
+   jendela konteks tetap ramping.
+4. **Manfaatkan aturan proyek (`GEMINI.md`)**: dokumentasikan standar penulisan,
+   arsitektur direktori, dan perintah uji di akar repositori agar setiap sesi
+   agen konsisten.
+5. **Integrasikan mode headless pada otomatisasi**: gunakan `agy -p` bersama
+   `--output-format json` untuk tinjauan *diff* otomatis, pembuatan pesan
+   *commit* konvensional, maupun pemeriksaan kualitas berkala di CI/CD.
+
+# Kesimpulan
+
+Google Antigravity CLI (`agy`) menghadirkan kemampuan agen AI modern secara utuh
+di dalam lingkungan terminal yang ringan, aman, dan sangat dapat disesuaikan.
+Dengan menggabungkan inti penalaran Gemini dan Orchestrator, 48 *TUI slash
+commands*, 13 subperintah shell, 22 *startup flags*, serta 30 pintasan papan
+ketik, `agy` menjembatani seluruh spektrum pekerjaan rekayasa---dari sesi
+interaktif harian, orkestrasi multi-agen paralel (`/agents`, `/swarm`,
+`/teamwork`, `/run-workflow`), hingga otomatisasi *headless* CI/CD dan kendali
+jarak jauh lintas perangkat. Melalui penerapan *terminal sandbox*, kebijakan
+izin granular, serta disiplin alur eksplorasi-perencanaan-verifikasi, tim
+pengembang dapat meningkatkan kecepatan produksi perangkat lunak secara
+signifikan tanpa mengorbankan kendali kualitas maupun keamanan sistem.
+
+# Ucapan Terima Kasih {.unnumbered}
+
+Dokumen ini disusun menggunakan sistem publikasi ilmiah Quarto dan ekstensi
+format IEEE berbasis kelas `IEEEtran.cls` (v1.8b) [@quarto_docs; @shell_ieeetran],
+dengan merujuk pada dokumentasi resmi Google Antigravity CLI
+[@agy_docs; @agy_cli_ref; @agy_features; @agy_best_practices].
