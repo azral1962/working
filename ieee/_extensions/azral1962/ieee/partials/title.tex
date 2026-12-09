@@ -1,0 +1,46 @@
+$if(title)$
+\title{$title$$if(subtitle)$\\ {\large $subtitle$}$endif$}
+$endif$
+
+$if(ieee-conference)$
+\author{%
+$for(by-author)$
+\IEEEauthorblockN{$it.name.literal$$if(it.metadata.membership)$,~\IEEEmembership{$it.metadata.membership$}$endif$}
+\IEEEauthorblockA{%
+$for(it.affiliations)$
+$if(it.department)$$it.department$, $endif$$it.name$$if(it.city)$, $it.city$$endif$$if(it.country)$, $it.country$$endif$$sep$\\
+$endfor$
+$if(it.email)$\\ Email: $it.email$$endif$%
+}
+$sep$\and
+$endfor$
+}
+$else$
+\author{%
+$for(by-author)$$it.name.literal$$if(it.metadata.membership)$,~\IEEEmembership{$it.metadata.membership$}$endif$$sep$, $endfor$%
+$for(by-author)$
+$if(it.metadata.thanks)$
+\thanks{$it.metadata.thanks$}%
+$else$
+$if(it.affiliations)$
+\thanks{$it.name.literal$ is with $for(it.affiliations)$$if(it.department)$$it.department$, $endif$$it.name$$if(it.city)$, $it.city$$endif$$if(it.country)$, $it.country$$endif$$sep$; $endfor$$if(it.email)$ (e-mail: $it.email$)$endif$.}%
+$endif$
+$endif$
+$endfor$
+$if(manuscript-note)$
+\thanks{$manuscript-note$}%
+$endif$
+$if(thanks)$
+\thanks{$thanks$}%
+$endif$
+}
+$endif$
+
+$if(running-head)$
+\markboth{$running-head.left$}%
+{$running-head.right$}
+$endif$
+
+$if(pubid)$
+\IEEEpubid{$pubid$}
+$endif$

@@ -1,0 +1,17 @@
+$if(balance-columns)$
+\balance
+$endif$
+$if(biographies)$
+$for(biographies)$
+$if(it.photo)$
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{$it.photo$}}]{$it.name$}
+$it.text$
+\end{IEEEbiography}
+$else$
+\begin{IEEEbiographynophoto}{$it.name$}
+$it.text$
+\end{IEEEbiographynophoto}
+$endif$
+$endfor$
+$endif$
+\vfill

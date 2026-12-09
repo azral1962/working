@@ -1,0 +1,40 @@
+% IEEEtran recommended packages (compatible with Quarto/Pandoc)
+\usepackage{amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{balance}
+
+% IEEE standard hyphenation hints
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+% Ensure IEEE table text uses \footnotesize as specified by IEEEtran
+\AtBeginEnvironment{table}{\footnotesize}
+\AtBeginEnvironment{table*}{\footnotesize}
+
+% Safely place converted tabular blocks whether already inside a Quarto table float or standalone
+\makeatletter
+\newcommand{\ieeetablewrap}[2]{%
+  \ifx\@captype\@undefined
+    \begin{table}[!t]\centering #1#2\end{table}%
+  \else
+    #2%
+  \fi
+}
+\makeatother
+
+% Apply IEEE caption & naming conventions after Quarto's \AtBeginDocument hooks
+\makeatletter
+\AddToHook{begindocument/end}{%
+  \renewcommand*\figurename{Fig.}%
+  \renewcommand*\tablename{TABLE}%
+  \@ifpackageloaded{caption}{%
+    \captionsetup{font=footnotesize}%
+    \captionsetup[table]{labelsep=newline,justification=centering,textfont=sc,name={TABLE}}%
+    \captionsetup[figure]{labelsep=period,name={Fig.}}%
+  }{}%
+}
+\makeatother

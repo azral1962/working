@@ -1,0 +1,198 @@
+---
+title: "A Sample Article Using Quarto and IEEEtran.cls for IEEE Journals and Transactions"
+author:
+  - name: "First Author"
+    email: "first.author@example.edu"
+    affiliations:
+      - name: "School of Electrical Engineering and Informatics, Institut Teknologi Bandung"
+        city: "Bandung"
+        country: "Indonesia"
+    membership: "Member, IEEE"
+  - name: "Second Author"
+    email: "second.author@example.edu"
+    affiliations:
+      - name: "IEEE Publication Technology Group"
+        city: "Piscataway, NJ"
+        country: "USA"
+    membership: "Senior Member, IEEE"
+manuscript-note: "Manuscript received April 19, 2026; revised August 16, 2026."
+running-head:
+  left: "Journal of \\LaTeX\\ Class Files, Vol. 14, No. 8, August 2026"
+  right: "Author \\MakeLowercase{\\textit{et al.}}: A Sample Article Using Quarto and IEEEtran.cls"
+abstract: |
+  This document demonstrates the most common article elements and how to use the
+  Quarto IEEE format extension built on top of the official \texttt{IEEEtran.cls}
+  (v1.8b) class to produce PDF manuscripts suitable for submission to IEEE
+  journals, transactions, and conferences.
+keywords:
+  - Article submission
+  - IEEE
+  - IEEEtran
+  - Quarto
+  - journal
+  - template
+  - typesetting
+bibliography: references.bib
+ieee-dropcap: true
+balance-columns: false
+biographies:
+  - name: "First Author"
+    photo: "images/fig1.png"
+    text: "received the B.S. and M.S. degrees in electrical engineering. Use the \\texttt{biographies} metadata block with a \\texttt{photo} path to include an author biography with a portrait photo."
+  - name: "Second Author"
+    text: "Use the \\texttt{biographies} metadata block without a \\texttt{photo} field to render an author biography using \\texttt{IEEEbiographynophoto}."
+format:
+  ieee-pdf: default
+---
+
+# Introduction
+
+This file is intended to serve as a sample article for IEEE journal papers
+produced with Quarto using the official `IEEEtran.cls` (version 1.8b) class.
+The first paragraph of the introduction automatically receives an IEEE drop cap
+via `\IEEEPARstart` handled by the extension's Lua filter.
+
+The layout and elements follow the official IEEEtran sample
+(`bare_jrnl_new_sample4.tex`) and how-to guide (`New_IEEEtran_how-to.pdf`),
+while letting authors write content in clean Quarto Markdown with native
+cross-references, citations, equations, figures, and tables.
+
+# The Design, Intent, and Limitations
+
+The templates are intended to **approximate the final look and page length of
+the articles/papers**. They are not intended to replace IEEE's final
+production typesetting pipeline, but they closely mirror the two-column
+appearance and help estimate final page count accurately.
+
+# Some Common Elements
+
+## Sections and Subsections
+
+Section numbering follows IEEE conventions automatically: primary headings use
+Roman numerals, secondary headings use capital letters, tertiary headings use
+Arabic numbers, and quaternary headings use lowercase letters. Unnumbered
+headings such as Acknowledgments use `{.unnumbered}`.
+
+## Citations to the Bibliography
+
+Citations are managed via BibTeX with the `IEEEtran` bibliography style and
+compressed numeric brackets. For example:
+
+- Single citation: see [@ref1].
+- Multiple consecutive citations: see [@ref1; @ref2; @ref3].
+- Non-consecutive citation ranges: see [@ref1; @ref2; @ref3; @ref9].
+- Control-systems examples from the original IEEE sample: [@ref6; @ref7; @ref8].
+
+## Lists
+
+Standard Markdown lists render natively in IEEE style:
+
+1. Regular journal article (`classoption: [lettersize, journal]`)
+2. Conference paper (`classoption: [conference]`)
+3. Computer Society journal (`classoption: [10pt, journal, compsoc]`)
+4. Communications Society journal (`classoption: [journal, comsoc]`)
+5. Brief or technical note (`classoption: [9pt, technote]`)
+
+## Figures
+
+@fig-single shows a single-column floating figure. Figure captions appear below
+the graphic per IEEE style.
+
+![Simulation results for the network.](images/fig1.png){#fig-single width="2.5in"}
+
+@fig-sim demonstrates a two-column spanning figure (`figure*`) with two
+subfigures (@fig-case1 and @fig-case2).
+
+::: {#fig-sim layout-ncol=2 fig-env="figure*"}
+
+![Case I.](images/fig1.png){#fig-case1 width="2.5in"}
+
+![Case II.](images/fig1.png){#fig-case2 width="2.5in"}
+
+Double-column floating figure using two subfigures.
+
+:::
+
+## Tables
+
+Per IEEE style, table captions appear **above** the table and table text uses
+`\footnotesize`. @tbl-example shows a simple cross-referenced table.
+
+| Parameter | Description | Value |
+| :--- | :--- | :---: |
+| $N$ | Sample count | 1024 |
+| $f_s$ | Sampling frequency | 48 kHz |
+| $\alpha$ | Regularization factor | 0.05 |
+
+: An Example of an IEEE-Style Table {#tbl-example}
+
+## Algorithms
+
+IEEE algorithms can be embedded directly using the `algorithm` and `algorithmic`
+environments included by the extension:
+
+```{=latex}
+\begin{algorithm}[H]
+\caption{Weighted Tanimoto ELM.}\label{alg:alg1}
+\begin{algorithmic}
+\STATE
+\STATE {\textsc{TRAIN}}$(\mathbf{X}, \mathbf{T})$
+\STATE \hspace{0.5cm}$\textbf{select randomly } \mathbf{W} \subset \mathbf{X}$
+\STATE \hspace{0.5cm}$N_{\mathbf{t}} \gets | \{ i : \mathbf{t}_i = \mathbf{t} \} |$ \textbf{ for } $\mathbf{t} = -1, +1$
+\STATE \hspace{0.5cm}$B_i \gets \sqrt{ \textsc{max}(N_{-1}, N_{+1}) / N_{\mathbf{t}_i} }$ \textbf{ for } $i = 1, \ldots, N$
+\STATE \hspace{0.5cm}$\hat{\mathbf{H}} \gets B \cdot (\mathbf{X}^T \mathbf{W}) / (\mathbf{1}\mathbf{X} + \mathbf{1}\mathbf{W} - \mathbf{X}^T \mathbf{W})$
+\STATE \hspace{0.5cm}$\beta \gets \left( I/C + \hat{\mathbf{H}}^T \hat{\mathbf{H}} \right)^{-1} (\hat{\mathbf{H}}^T B \cdot \mathbf{T})$
+\STATE \hspace{0.5cm}\textbf{return} $\mathbf{W}, \beta$
+\STATE
+\STATE {\textsc{PREDICT}}$(\mathbf{X})$
+\STATE \hspace{0.5cm}$\mathbf{H} \gets (\mathbf{X}^T \mathbf{W}) / (\mathbf{1}\mathbf{X} + \mathbf{1}\mathbf{W} - \mathbf{X}^T \mathbf{W})$
+\STATE \hspace{0.5cm}\textbf{return} $\textsc{sign}(\mathbf{H}\beta)$
+\end{algorithmic}
+\end{algorithm}
+```
+
+# Mathematical Typography
+
+IEEE equations are numbered consecutively as (1), (2), (3), etc. For example,
+see @eq-sum:
+
+$$
+x = \sum_{i=0}^{n} 2 i Q.
+$$ {#eq-sum}
+
+Multi-line aligned equations use the `align` environment:
+
+```{=latex}
+\begin{align}
+a &= c + d \\
+b &= e + f
+\end{align}
+```
+
+Matrices and piecewise cases follow standard `amsmath` environments:
+
+$$
+\mathbf{A} = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}, \quad
+z_m(t) = \begin{cases}
+1, & \text{if } \beta_m(t), \\
+0, & \text{otherwise.}
+\end{cases}
+$$ {#eq-matrix-cases}
+
+Text acronyms inside equations should use `\text{...}` to match body text:
+
+$$
+\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}\left(Y_i - \hat{Y}_i\right)^2.
+$$ {#eq-mse}
+
+# Conclusion
+
+This template provides a reproducible Quarto workflow for authoring IEEE
+articles while retaining full fidelity to `IEEEtran.cls`. Authors can switch
+between journal, conference, and technical note modes simply by editing
+`classoption` in the YAML header.
+
+# Acknowledgments {.unnumbered}
+
+This work builds on the official IEEEtran \LaTeX\ class and documentation
+maintained by Michael Shell and the IEEE Publication Technology Department.

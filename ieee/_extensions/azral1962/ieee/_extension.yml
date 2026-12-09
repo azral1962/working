@@ -1,0 +1,39 @@
+title: IEEE Journal & Transactions Format
+author: azral1962
+version: 1.0.0
+quarto-required: ">=1.4.0"
+contributes:
+  formats:
+    pdf:
+      documentclass: IEEEtran
+      classoption:
+        - lettersize
+        - journal
+      pdf-engine: pdflatex
+      indent: true
+      fontfamily: times
+      number-sections: true
+      colorlinks: false
+      tbl-cap-location: top
+      fig-cap-location: bottom
+      crossref:
+        fig-prefix: Fig.
+        eq-prefix: ""
+        tbl-prefix: Table
+        sec-prefix: Section
+      cite-method: natbib
+      biblio-style: IEEEtran
+      template-partials:
+        - partials/biblio-config.tex
+        - partials/title.tex
+        - partials/before-body.tex
+        - partials/after-body.tex
+      include-in-header:
+        - ieee-header.tex
+      filters:
+        - ieee.lua
+        - path: ieee-post.lua
+          at: post-quarto
+      format-resources:
+        - IEEEtran.cls
+        - IEEEtran.bst

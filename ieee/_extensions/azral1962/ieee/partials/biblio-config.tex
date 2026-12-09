@@ -1,0 +1,10 @@
+$if(natbib)$
+\usepackage[numbers,sort&compress]{natbib}
+\bibliographystyle{$if(biblio-style)$$biblio-style$$else$IEEEtran$endif$}
+$endif$
+$if(biblatex)$
+\usepackage[$if(biblio-style)$style=$biblio-style$,$else$style=ieee,$endif$$for(biblatexoptions)$$biblatexoptions$$sep$,$endfor$]{biblatex}
+$for(bibliography)$
+\addbibresource{$bibliography$}
+$endfor$
+$endif$

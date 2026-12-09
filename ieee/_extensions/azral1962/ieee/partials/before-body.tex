@@ -1,0 +1,16 @@
+$if(has-frontmatter)$
+\frontmatter
+$endif$
+$if(title)$
+\maketitle
+$endif$
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+$if(keywords)$
+\begin{IEEEkeywords}
+$for(keywords)$$it$$sep$, $endfor$.
+\end{IEEEkeywords}
+$endif$
