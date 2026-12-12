@@ -1,0 +1,1118 @@
+---
+title: "Media Production di Google AI Studio: Arsitektur Suite Generatif, Katalog Fungsi dan Perintah, Contoh Penggunaan, serta Panduan Step-by-Step Video Monolog 1 Menit dengan Lip-Sync"
+author:
+  - name: "Armein Z. R. Langi"
+    affiliations:
+      - name: "School of Electrical Engineering and Informatics, Institut Teknologi Bandung"
+        city: "Bandung"
+        country: "Indonesia"
+manuscript-note: "Technical Monograph prepared with Quarto and IEEEtran.cls, December 2026."
+running-head:
+  left: "Technical Guide on Google AI Studio Media Production, December 2026"
+  right: "A. Z. R. Langi: Media Production di Google AI Studio dan Panduan Video Monolog Lip-Sync"
+abstract: |
+  Suite \textit{Generate Media} pada Google AI Studio
+  (\texttt{aistudio.google.com}) menyatukan seluruh lini model media generatif
+  Google DeepMind---meliputi \textbf{Imagen 4} dan \textbf{Gemini Native Image}
+  untuk citra fotorealistis, \textbf{Veo 3 / 3.1} untuk video sinematik dengan
+  audio natif dan \textit{lip-sync} otomatis, \textbf{Speech Generation (Gemini
+  TTS)} untuk narasi suara studio, serta \textbf{Lyria} untuk komposisi musik
+  generatif---dalam satu portal pengembang terpadu. Artikel teknis ini
+  menjelaskan secara komprehensif arsitektur dan antarmuka Media Production di
+  Google AI Studio, spektrum kapabilitasnya, katalog lengkap fungsi, parameter,
+  perintah Google GenAI SDK, serta utilitas pascaproduksi FFmpeg. Selanjutnya
+  disajikan beragam contoh penggunaan nyata serta panduan \textit{step-by-step}
+  berbasis delapan tahap untuk memproduksi video monolog berdurasi tepat 1 menit
+  (60 detik) berkemampuan \textit{lip-sync} dengan kontinuitas karakter dan
+  kualitas audio siap tayang.
+keywords:
+  - Google AI Studio
+  - Media Production
+  - Veo 3
+  - Lip-Sync Video
+  - Imagen 4
+  - Gemini TTS
+  - Lyria
+  - Multimodal Video Pipeline
+bibliography: mediagais-references.bib
+ieee-dropcap: true
+balance-columns: true
+biographies:
+  - name: "Armein Z. R. Langi"
+    text: "is with the School of Electrical Engineering and Informatics (STEI), Institut Teknologi Bandung (ITB), Bandung, Indonesia. His academic and technical interests include intelligent systems, multimedia signal processing, software engineering workflows, and AI-assisted media production."
+header-includes:
+  - \usepackage{booktabs}
+format:
+  ieee-pdf: default
+---
+
+# Pendahuluan
+
+Produksi konten multimedia profesional---mulai dari pembuatan *storyboard*,
+pengambilan gambar video, sulih suara (*voiceover*), sinkronisasi gerak bibir
+(*lip-sync*), hingga komposisi musik latar---secara tradisional membutuhkan
+studio fisik, kru multidisiplin, serta perangkat penyuntingan terpisah. Melalui
+ruang kerja **Generate Media (Media Production)** di **Google AI Studio**
+(`aistudio.google.com`), seluruh rantai produksi tersebut kini dikonsolidasikan
+dalam satu portal web berbasis model generatif Google DeepMind [@gais_portal].
+
+Keunggulan kunci Media Production di Google AI Studio terletak pada integrasi
+empat modalitas media yang dapat saling bertukar aset secara langsung:
+**Imagen 4** dan **Gemini Native Image** untuk desain visual dan konsistensi
+karakter [@imagen_docs], **Veo 3 / 3.1** untuk sintesis video beresolusi tinggi
+yang mampu membangkitkan audio dialog natif beserta *lip-sync* dalam satu
+lintasan inferensi [@veo_docs], **Speech Generation (Gemini TTS)** untuk narasi
+suara tunggal maupun multi-pembicara [@tts_docs], serta **Lyria** untuk
+komposisi musik instrumental dan *soundtrack* terkendali BPM [@lyria_docs].
+Seluruh keluaran media disematkan tanda air digital **SynthID** guna menjaga
+transparansi asal-usul konten [@synthid_deepmind], dan setiap konfigurasi di UI
+dapat diekspor instan menjadi kode melalui **Google GenAI SDK** [@genai_sdk].
+
+Artikel ini disusun dalam format makalah IEEE menggunakan Quarto dan
+`IEEEtran.cls` [@quarto_docs; @shell_ieeetran]. Bagian II memaparkan arsitektur
+ekosistem dan anatomi antarmuka *Generate Media*. Bagian III menguraikan apa
+saja yang dapat dilakukan menggunakan portal ini. Bagian IV menyajikan katalog
+lengkap fungsi, kontrol parameter, perintah SDK, dan utilitas FFmpeg disertai
+penjelasannya. Bagian V membahas berbagai contoh penggunaan praktis. Bagian VI
+menyajikan panduan *step-by-step* pembuatan **video monolog 1 menit dengan
+lip-sync** lengkap dengan *storyboard*, *blueprint* 8 segmen, kode Python, dan
+perintah penyatuan FFmpeg, sebelum ditutup kesimpulan pada Bagian VII.
+
+# Arsitektur dan Antarmuka Media Production
+
+## Arsitektur Ekosistem *Generate Media*
+
+Sebagaimana diperlihatkan pada @fig-media-eco, ekosistem Media Production di
+Google AI Studio tersusun atas empat lapisan yang bekerja sinergis:
+
+1. **Lapisan Sutradara Kreatif (*Gemini Script & Creative Director*)**: model
+   bahasa Gemini membantu menulis naskah, memecah *shot list*, menyusun dialog
+   berdurasi tepat, serta mengoptimalkan *cinematographic prompt*.
+2. **Lapisan Suite Generasi Media Inti**: empat mesin spesialis---Imagen &
+   Gemini Image, Veo 3 / 3.1, Speech / Gemini TTS, dan Lyria---yang masing-masing
+   menangani citra, video + audio natif, suara wicara, dan musik [@gais_portal].
+3. **Lapisan Kontinuitas dan Kepercayaan**: mekanisme *Reference Images*
+   (*Ingredients*), penyambungan *First & Last Frame*, serta *SynthID Digital
+   Watermark* untuk menjaga konsistensi identitas visual sekaligus verifikasi
+   keaslian konten [@veo_docs; @synthid_deepmind].
+4. **Lapisan Ekspor dan Pascaproduksi**: ekspor kode lewat *Google GenAI SDK*
+   (`</> Get Code`), unduhan aset langsung (`MP4`/`WAV`/`JPG`), serta
+   penggabungan multi-klip dan *audio ducking* memakai **FFmpeg** [@genai_sdk;
+   @ffmpeg_docs].
+
+::: {#fig-media-eco fig-env="figure*"}
+
+![](images/mediagais-ecosystem.jpg){width="6.7in"}
+
+Arsitektur empat lapis ekosistem Media Production di Google AI Studio dari penyusunan skrip Gemini, empat mesin media generatif, lapisan kontinuitas dan SynthID, hingga pascaproduksi.
+
+:::
+
+## Anatomi Antarmuka Workspace *Generate Media*
+
+Saat pengguna memilih menu **Generate Media** di bilah kiri Google AI Studio,
+antarmuka terbagi menjadi empat zona interaksi utama yang diilustrasikan secara
+skematis pada @fig-media-ui:
+
+1. **Tab Modalitas Media**: memilih ruang kerja *Image (Imagen)*, *Video
+   (Veo 3)*, *Speech (TTS)*, atau *Music (Lyria)* disertai tombol **`</> Get
+   Code`** di kanan atas.
+2. **Kanvas Pratinjau Media**: pemutar video/audio terintegrasi lengkap dengan
+   visualisasi gelombang suara (*waveform*) untuk mengevaluasi sinkronisasi
+   audio dan gerak bibir secara instan.
+3. **Slot Referensi & Kotak Prompt Dialog**: area unggah *Reference Image* atau
+   *First/Last Frame* beserta kotak *prompt* deskripsi adegan dan kalimat dialog
+   bertanda kutip.
+4. **Panel Pengaturan Media (*Media Settings*)**: kendali rasio aspek (`16:9` /
+   `9:16`), resolusi (hingga 4K), durasi klip (`4s` / `6s` / `8s`), sakelar
+   *Native Audio & Lip-Sync*, serta tombol **Extend Video**.
+
+```{python}
+#| label: fig-media-ui
+#| fig-cap: "Skematik antarmuka workspace Generate Media pada Google AI Studio beserta empat zona kendali utama untuk produksi video Veo 3 dengan lip-sync."
+#| fig-env: "figure*"
+#| echo: false
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import numpy as np
+
+fig, ax = plt.subplots(figsize=(6.8, 3.65), dpi=300)
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 54)
+ax.axis("off")
+
+# Title
+ax.text(50, 51.8, "Google AI Studio — Generate Media Workspace Anatomy",
+        ha="center", va="center", fontsize=10.5, fontweight="bold", color="#0F294A")
+
+# Outer browser frame
+browser = patches.FancyBboxPatch((15, 6), 70, 41, boxstyle="round,pad=0.3,rounding_size=1.2",
+                                 facecolor="#FFFFFF", edgecolor="#94A3B8", linewidth=1.2)
+ax.add_patch(browser)
+
+# Top window bar
+topbar = patches.FancyBboxPatch((15, 42.5), 70, 4.5, boxstyle="round,pad=0.0,rounding_size=0.8",
+                                facecolor="#F1F5F9", edgecolor="#CBD5E1", linewidth=0.8)
+ax.add_patch(topbar)
+for cx, col in [(17.2, "#EF4444"), (19.0, "#F59E0B"), (20.8, "#10B981")]:
+    ax.add_patch(patches.Circle((cx, 44.8), 0.55, facecolor=col, edgecolor="none"))
+
+# Tabs
+tabs = [("Image (Imagen)", 24.5, False), ("Video (Veo 3)", 37.5, True),
+        ("Speech (TTS)", 50.0, False), ("Music (Lyria)", 61.5, False)]
+for label, tx, active in tabs:
+    fc = "#00629B" if active else "#E2E8F0"
+    tc = "#FFFFFF" if active else "#334155"
+    pill = patches.FancyBboxPatch((tx, 43.3), 11.2, 2.8, boxstyle="round,pad=0.1,rounding_size=0.5",
+                                  facecolor=fc, edgecolor="none")
+    ax.add_patch(pill)
+    ax.text(tx + 5.6, 44.7, label, ha="center", va="center", fontsize=5.8,
+            fontweight="bold" if active else "normal", color=tc)
+
+# Get Code button
+gc = patches.FancyBboxPatch((74.8, 43.3), 8.8, 2.8, boxstyle="round,pad=0.1,rounding_size=0.5",
+                            facecolor="#0F294A", edgecolor="none")
+ax.add_patch(gc)
+ax.text(79.2, 44.7, "</> Get Code", ha="center", va="center", fontsize=5.6,
+        fontweight="bold", color="#FFFFFF")
+
+# Video preview box
+preview = patches.FancyBboxPatch((17.2, 22.8), 44.0, 17.8, boxstyle="round,pad=0.1,rounding_size=0.7",
+                                 facecolor="#0F172A", edgecolor="#334155", linewidth=0.9)
+ax.add_patch(preview)
+# Subtle studio silhouette inside preview
+ax.add_patch(patches.Circle((39.2, 34.0), 2.8, facecolor="#38BDF8", alpha=0.25, edgecolor="#38BDF8", lw=0.9))
+ax.add_patch(patches.FancyBboxPatch((34.8, 26.8), 8.8, 4.3, boxstyle="round,pad=0.1,rounding_size=1.2",
+                                    facecolor="#38BDF8", alpha=0.22, edgecolor="#38BDF8", lw=0.9))
+# Play triangle
+play = patches.Polygon([[38.4, 32.8], [38.4, 30.2], [40.8, 31.5]], facecolor="#FFFFFF", alpha=0.9)
+ax.add_patch(play)
+ax.text(18.6, 39.0, "Preview: clip_01_lipsync.mp4 (1080p | 24 fps | 8.0s)",
+        ha="left", va="center", fontsize=5.5, color="#CBD5E1")
+# Mini waveform inside preview bottom
+wx = np.linspace(19.0, 59.4, 80)
+wy = 24.8 + 0.9 * np.sin(wx * 1.6) * np.exp(-0.008 * (wx - 39.2) ** 2) * np.cos(wx * 0.7)
+ax.plot(wx, wy, color="#2DD4BF", linewidth=0.9)
+ax.text(19.0, 23.5, "Native Audio Waveform (Lip-Sync Active)", fontsize=4.8, color="#5EEAD4")
+
+# Reference Frame & Prompt box
+ref_box = patches.FancyBboxPatch((17.2, 8.2), 11.2, 12.8, boxstyle="round,pad=0.1,rounding_size=0.6",
+                                 facecolor="#F8FAFC", edgecolor="#009CA6", linewidth=0.9, linestyle="--")
+ax.add_patch(ref_box)
+ax.text(22.8, 17.5, "First / Ref", ha="center", va="center", fontsize=5.6, fontweight="bold", color="#009CA6")
+ax.text(22.8, 14.2, "Portrait", ha="center", va="center", fontsize=5.4, color="#475569")
+ax.text(22.8, 10.8, "master.jpg", ha="center", va="center", fontsize=5.0, family="monospace", color="#0F294A")
+
+prompt_box = patches.FancyBboxPatch((29.8, 8.2), 31.4, 12.8, boxstyle="round,pad=0.1,rounding_size=0.6",
+                                    facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=0.9)
+ax.add_patch(prompt_box)
+ax.text(31.0, 19.3, "Prompt & Spoken Dialogue:", fontsize=5.6, fontweight="bold", color="#0F294A")
+ax.text(31.0, 16.5, "Medium shot, studio lighting. Speaker looks", fontsize=5.1, color="#334155")
+ax.text(31.0, 14.3, 'at camera and says: "Selamat datang di era', fontsize=5.1, color="#00629B", style="italic")
+ax.text(31.0, 12.2, 'produksi media generatif Google AI Studio."', fontsize=5.1, color="#00629B", style="italic")
+gen_btn = patches.FancyBboxPatch((51.8, 9.0), 8.4, 2.5, boxstyle="round,pad=0.1,rounding_size=0.5",
+                                 facecolor="#00629B", edgecolor="none")
+ax.add_patch(gen_btn)
+ax.text(56.0, 10.25, "Generate", ha="center", va="center", fontsize=5.6, fontweight="bold", color="#FFFFFF")
+
+# Right Settings sidebar
+sidebar = patches.FancyBboxPatch((63.0, 8.2), 20.4, 32.4, boxstyle="round,pad=0.1,rounding_size=0.6",
+                                 facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=0.9)
+ax.add_patch(sidebar)
+ax.text(64.3, 38.8, "Media Settings", fontsize=6.4, fontweight="bold", color="#0F294A")
+settings = [
+    ("Model", "Veo 3.1"),
+    ("Aspect Ratio", "16:9 Landscape"),
+    ("Resolution", "1080p / 4K"),
+    ("Duration", "8 seconds"),
+    ("Audio & Lip-Sync", "ON (Native)"),
+    ("Watermark", "SynthID"),
+]
+for idx, (k, v) in enumerate(settings):
+    yy = 35.2 - idx * 4.1
+    ax.text(64.3, yy, k, fontsize=5.2, color="#475569")
+    badge = patches.FancyBboxPatch((72.8, yy - 1.1), 9.6, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4",
+                                   facecolor="#E0F2FE" if idx in (0, 4) else "#FFFFFF",
+                                   edgecolor="#94A3B8", linewidth=0.5)
+    ax.add_patch(badge)
+    ax.text(77.6, yy + 0.05, v, ha="center", va="center", fontsize=5.0,
+            fontweight="bold" if idx in (0, 4) else "normal", color="#0F294A")
+
+ext_btn = patches.FancyBboxPatch((64.3, 9.2), 17.8, 2.8, boxstyle="round,pad=0.1,rounding_size=0.5",
+                                 facecolor="#009CA6", edgecolor="none")
+ax.add_patch(ext_btn)
+ax.text(73.2, 10.6, "+ Extend Video (+7s)", ha="center", va="center", fontsize=5.5,
+        fontweight="bold", color="#FFFFFF")
+
+# Callout annotations on white margins
+arrow_kw = dict(arrowstyle="-|>", color="#00629B", lw=1.0, mutation_scale=8)
+ax.annotate("1. Media Modality\nTabs & Get Code", xy=(38, 46.8), xytext=(4, 46.5),
+            fontsize=6.2, fontweight="bold", color="#00629B", va="center", arrowprops=arrow_kw)
+ax.annotate("2. Video & Audio\nPreview Player", xy=(17.0, 31.5), xytext=(1.2, 31.5),
+            fontsize=6.2, fontweight="bold", color="#00629B", va="center", arrowprops=arrow_kw)
+ax.annotate("3. Reference Frame\n& Dialogue Prompt", xy=(17.0, 14.5), xytext=(1.2, 14.5),
+            fontsize=6.2, fontweight="bold", color="#00629B", va="center", arrowprops=arrow_kw)
+ax.annotate("4. Media Settings\n& Video Extension", xy=(83.8, 25.0), xytext=(86.5, 25.0),
+            fontsize=6.2, fontweight="bold", color="#00629B", va="center", arrowprops=arrow_kw)
+
+plt.tight_layout(pad=0.2)
+plt.show()
+```
+
+# Kapabilitas Utama Media Production Google AI Studio
+
+Portal Media Production pada Google AI Studio memungkinkan individu maupun tim
+produksi menjalankan enam kelompok pekerjaan multimedia berstandar studio
+[@gais_portal; @veo_docs; @imagen_docs]:
+
+## Pembangkitan Citra Fotorealistis dan Konsistensi Karakter
+
+Dengan **Imagen 4** dan **Gemini Native Image**, pengguna dapat menghasilkan
+foto studio fotorealistis, ilustrasi editorial, *packshot* produk dengan
+tipografi teks akurat, hingga lembar referensi karakter (*character sheet*)
+dari beberapa sudut pandang [@imagen_docs]. Citra hasil keluaran ini menjadi
+fondasi visual (*Master Portrait* atau *Ingredient Image*) agar wajah, busana,
+dan pencahayaan tidak berubah saat dianimasikan menjadi video.
+
+## Pembangkitan Video Sinematik dengan Audio Natif dan *Lip-Sync*
+
+**Veo 3** dan **Veo 3.1** merupakan terobosan inti dalam suite Media Production
+karena memproduksi video berkecepatan 24 fps sekaligus audio tersinkronisasi
+dalam satu lintasan difusi gabungan (*Joint Audio-Visual Diffusion*) [@veo_docs].
+Sebagaimana diperlihatkan pada @fig-lipsync-arch, ketika pengguna menyertakan
+potret karakter beserta teks dialog di dalam tanda kutip, model menyelaraskan
+fonem suara dengan gerakan bibir (*viseme*), rahang, tatapan mata, serta akustik
+ruangan secara natif tanpa perangkat *dubbing* pihak ketiga.
+
+```{python}
+#| label: fig-lipsync-arch
+#| fig-cap: "Mekanisme pembangkitan audio natif dan sinkronisasi bibir (phoneme-to-viseme lip-sync) secara simultan pada model Veo 3 / 3.1."
+#| fig-env: "figure*"
+#| echo: false
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import numpy as np
+
+fig, ax = plt.subplots(figsize=(6.8, 3.15), dpi=300)
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 48)
+ax.axis("off")
+
+ax.text(50, 45.8, "Native Audio & Lip-Sync Generation Mechanism in Veo 3 / 3.1",
+        ha="center", va="center", fontsize=10.2, fontweight="bold", color="#0F294A")
+
+# Left column: Inputs
+in_group = patches.FancyBboxPatch((1.5, 4.5), 25.5, 37.5, boxstyle="round,pad=0.2,rounding_size=1.0",
+                                  facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=1.0)
+ax.add_patch(in_group)
+ax.text(14.25, 39.8, "Multimodal Inputs", ha="center", va="center", fontsize=7.2, fontweight="bold", color="#0F294A")
+
+inputs = [
+    ("1. Character Portrait", "Consistent face, attire\n& studio lighting", "#00629B", 29.0),
+    ("2. Quoted Dialogue", '"...spoken monologue\ntext in quotes..."', "#009CA6", 17.5),
+    ("3. Direction Cues", "Framing, eye contact,\ngesture & vocal tone", "#4F46E5", 6.5),
+]
+for title, desc, col, yy in inputs:
+    c = patches.FancyBboxPatch((3.0, yy), 22.5, 8.8, boxstyle="round,pad=0.15,rounding_size=0.7",
+                               facecolor="#FFFFFF", edgecolor=col, lw=1.1)
+    ax.add_patch(c)
+    ax.text(14.25, yy + 6.4, title, ha="center", va="center", fontsize=6.4, fontweight="bold", color=col)
+    ax.text(14.25, yy + 2.8, desc, ha="center", va="center", fontsize=5.5, color="#334155")
+
+# Center: Joint Audio-Visual Transformer
+center = patches.FancyBboxPatch((32.5, 4.5), 37.5, 37.5, boxstyle="round,pad=0.2,rounding_size=1.2",
+                                facecolor="#0F294A", edgecolor="#0F294A", lw=1.2)
+ax.add_patch(center)
+ax.text(51.25, 39.3, "Joint Audio-Visual Diffusion", ha="center", va="center",
+        fontsize=7.6, fontweight="bold", color="#FFFFFF")
+ax.text(51.25, 36.6, "Veo 3 / 3.1 Unified Transformer", ha="center", va="center",
+        fontsize=6.0, color="#93C5FD")
+
+# Visual sub-track
+vtrack = patches.FancyBboxPatch((34.8, 25.5), 32.9, 8.8, boxstyle="round,pad=0.15,rounding_size=0.7",
+                                facecolor="#1E3A5F", edgecolor="#38BDF8", lw=1.0)
+ax.add_patch(vtrack)
+ax.text(51.25, 32.3, "Visual Frame Synthesis (24 fps)", ha="center", va="center",
+        fontsize=6.3, fontweight="bold", color="#E0F2FE")
+# Mini video frames row
+for i in range(6):
+    fx = 36.4 + i * 5.05
+    ax.add_patch(patches.Rectangle((fx, 26.8), 4.2, 3.6, facecolor="#0284C7", alpha=0.55, edgecolor="#BAE6FD", lw=0.6))
+    ax.text(fx + 2.1, 28.6, f"F{i+1}", ha="center", va="center", fontsize=5.0, color="#FFFFFF", fontweight="bold")
+
+# Sync badge
+sync = patches.FancyBboxPatch((37.5, 19.6), 27.5, 4.2, boxstyle="round,pad=0.1,rounding_size=0.7",
+                              facecolor="#009CA6", edgecolor="#5EEAD4", lw=0.9)
+ax.add_patch(sync)
+ax.text(51.25, 21.7, "Phoneme-to-Viseme Lip-Sync Alignment", ha="center", va="center",
+        fontsize=5.8, fontweight="bold", color="#FFFFFF")
+
+# Audio sub-track with real waveform
+atrack = patches.FancyBboxPatch((34.8, 6.8), 32.9, 10.6, boxstyle="round,pad=0.15,rounding_size=0.7",
+                                facecolor="#1E3A5F", edgecolor="#2DD4BF", lw=1.0)
+ax.add_patch(atrack)
+ax.text(51.25, 15.5, "Native Speech & Studio Ambience Track", ha="center", va="center",
+        fontsize=6.2, fontweight="bold", color="#CCFBF1")
+t = np.linspace(36.2, 66.2, 160)
+env = np.abs(np.sin(0.55 * (t - 36.2))) * np.abs(np.cos(0.18 * (t - 36.2)))
+wave = 10.8 + 2.5 * env * np.sin(3.4 * (t - 36.2))
+ax.plot(t, wave, color="#5EEAD4", lw=0.95)
+ax.plot([36.2, 66.2], [10.8, 10.8], color="#94A3B8", lw=0.4, ls="--")
+
+# Sync arrows between tracks
+ax.annotate("", xy=(51.25, 25.4), xytext=(51.25, 23.9), arrowprops=dict(arrowstyle="<->", color="#5EEAD4", lw=1.1))
+ax.annotate("", xy=(51.25, 19.5), xytext=(51.25, 17.5), arrowprops=dict(arrowstyle="<->", color="#5EEAD4", lw=1.1))
+
+# Right column: Outputs
+out_group = patches.FancyBboxPatch((75.0, 4.5), 23.5, 37.5, boxstyle="round,pad=0.2,rounding_size=1.0",
+                                   facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=1.0)
+ax.add_patch(out_group)
+ax.text(86.75, 39.8, "Synchronized Output", ha="center", va="center", fontsize=7.0, fontweight="bold", color="#0F294A")
+
+outputs = [
+    ("Lip-Synced Clip", "4s / 6s / 8s MP4\n1080p or 4K, 24 fps\nNatural mouth motion", "#059669", 23.2),
+    ("Aligned Audio", "Matched vocal cadence,\nbreath & studio tone\n+ SynthID watermark", "#00629B", 7.2),
+]
+for title, desc, col, yy in outputs:
+    c = patches.FancyBboxPatch((76.5, yy), 20.5, 13.0, boxstyle="round,pad=0.15,rounding_size=0.7",
+                               facecolor="#FFFFFF", edgecolor=col, lw=1.2)
+    ax.add_patch(c)
+    ax.text(86.75, yy + 10.3, title, ha="center", va="center", fontsize=6.6, fontweight="bold", color=col)
+    ax.text(86.75, yy + 4.8, desc, ha="center", va="center", fontsize=5.5, color="#334155")
+
+# Connecting arrows
+arr = dict(arrowstyle="-|>", color="#0F294A", lw=1.4, mutation_scale=10)
+ax.annotate("", xy=(32.3, 29.5), xytext=(27.2, 29.5), arrowprops=arr)
+ax.annotate("", xy=(32.3, 21.7), xytext=(27.2, 21.7), arrowprops=arr)
+ax.annotate("", xy=(32.3, 12.0), xytext=(27.2, 12.0), arrowprops=arr)
+ax.annotate("", xy=(74.8, 29.5), xytext=(70.2, 29.5), arrowprops=arr)
+ax.annotate("", xy=(74.8, 13.5), xytext=(70.2, 13.5), arrowprops=arr)
+
+plt.tight_layout(pad=0.2)
+plt.show()
+```
+
+Di samping *Text-to-Video*, Veo mendukung tiga mode kendali produksi yang krusial:
+(1) **Image-to-Video** (memulai klip persis dari foto rujukan), (2) **First &
+Last Frame Interpolation** (menentukan bingkai awal dan akhir agar transisi antar
+adegan terkendali), serta (3) **Video Extension** (memperpanjang klip yang telah
+dihasilkan dengan segmen tambahan ~7 detik secara berantai) [@veo_docs].
+
+## Sintesis Suara Ekspresif (*Speech Playground / Gemini TTS*)
+
+Ruang kerja **Speech** menggunakan model *Gemini TTS* untuk mengubah naskah
+menjadi audio wicara alami berkualitas studio [@tts_docs]. Pengguna dapat memilih
+mode pembicara tunggal (*Single-Speaker*) maupun percakapan dua pembicara
+(*Multi-Speaker*), mendeskripsikan gaya penyampaian dalam bahasa alami
+(misalnya *"gaya dosen yang hangat dan artikulatif"*), serta menyisipkan penanda
+ekspresi vokal seperti `<chuckle>`, `<sigh>`, atau `<gasp>`.
+
+## Komposisi Musik dan *Soundscape* Generatif (*Lyria*)
+
+**Lyria** (*Lyria Clips* dan *Lyria RealTime*) memungkinkan kreator menyusun
+musik latar bebas royalti langsung dari deskripsi suasana hati, genre, dan
+instrumen [@lyria_docs]. Pengembang dapat mengunci tempo (**BPM**), tangga nada
+(**Scale/Key**), serta bobot instrumen agar musik latar selaras dengan ritme
+suntingan video maupun narasi monolog.
+
+# Daftar Fungsi, Parameter, dan Perintah Media Production
+
+Untuk memudahkan perancangan alur kerja di antarmuka web maupun otomasi lewat
+kode, katalog fungsi dan perintah Media Production dirangkum ke dalam empat
+tabel teknis berikut [@gais_portal; @veo_docs; @imagen_docs; @tts_docs;
+@lyria_docs; @genai_sdk].
+
+## Ruang Kerja dan Model Inti *Generate Media*
+
+Tabel I menjelaskan enam komponen fungsional utama beserta peran spesifiknya di
+dalam suite Media Production Google AI Studio.
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Ruang Kerja dan Model Inti Suite Generate Media Google AI Studio}
+\label{tab:media-models}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.80in}p{1.35in}p{3.70in}@{}}
+\toprule
+\textbf{Komponen / Model} & \textbf{Modalitas} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{Imagen 4} & Teks $\rightarrow$ Citra & Menghasilkan citra fotorealistis, potret studio, dan tipografi teks yang presisi sebagai aset atau \textit{keyframe} awal video. \\
+\texttt{Gemini Native Image} & Teks/Citra $\rightarrow$ Citra & Penyuntingan citra multi-giliran, transfer gaya, serta menjaga konsistensi karakter lintas beberapa sudut kamera. \\
+\texttt{Veo 3 / Veo 3.1} & Teks/Citra $\rightarrow$ Video+Audio & Menghasilkan klip video sinematik (4/6/8 detik, 24 fps, hingga 4K) dengan dialog, \textit{lip-sync}, dan suara ambien natif. \\
+\texttt{Speech / Gemini TTS} & Teks $\rightarrow$ Suara Wicara & Sintesis narasi tunggal dan dialog multi-pembicara dengan kontrol emosi, tempo, aksen, dan penanda vokal alami. \\
+\texttt{Lyria (Clip / RealTime)} & Teks $\rightarrow$ Musik Audio & Membentuk musik latar instrumental atau lagu penuh dengan kendali BPM, tangga nada, serta campuran instrumen dinamis. \\
+\texttt{SynthID Watermark} & Keamanan / Audit & Menyematkan tanda air digital tak kasat mata pada piksel dan gelombang audio guna identifikasi konten generatif AI. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Kontrol Parameter Produksi Citra dan Video (Imagen & Veo)
+
+Tabel II merinci sepuluh kontrol parameter visual dan sinematografi yang
+tersedia di panel kanan antarmuka maupun konfigurasi API Imagen dan Veo
+[@veo_docs; @imagen_docs].
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Kontrol Parameter Produksi Citra dan Video (Imagen dan Veo)}
+\label{tab:media-video-params}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.85in}p{1.25in}p{3.75in}@{}}
+\toprule
+\textbf{Parameter / Kontrol} & \textbf{Nilai / Opsi} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{Prompt \& Cinematography} & Teks terstruktur & Mendeskripsikan subjek, latar, pencahayaan, lensa (\textit{close-up}, \textit{medium shot}), gerakan kamera (\textit{pan}, \textit{dolly}), dan dialog bertanda kutip. \\
+\texttt{Reference / Ingredients} & 1--3 gambar rujukan & Mengunci identitas wajah karakter, pakaian, atau produk agar tetap konsisten pada seluruh rangkaian adegan. \\
+\texttt{First \& Last Frame} & Gambar awal/akhir & Menentukan bingkai pembuka dan/atau penutup klip untuk memandu arah transisi gerak serta penyambungan antarklip. \\
+\texttt{Aspect Ratio} & \texttt{16:9}, \texttt{9:16}, \texttt{1:1} & Menetapkan proporsi bingkai untuk layar lebar YouTube/kuliah (\texttt{16:9}), vertikal Reels/Shorts (\texttt{9:16}), atau persegi. \\
+\texttt{Resolution} & \texttt{720p}, \texttt{1080p}, \texttt{4K} & Mengatur ketajaman keluaran video sesuai kebutuhan distribusi dan batas kuota komputasi. \\
+\texttt{Duration Seconds} & \texttt{4s}, \texttt{6s}, \texttt{8s} & Menetapkan panjang klip dasar Veo 3/3.1 pada 24 fps; durasi \texttt{8s} optimal untuk satu kalimat monolog utuh (~18--20 kata). \\
+\texttt{Extend Video} & Tambahan $\sim$7 detik/hop & Memperpanjang klip video sebelumnya secara berkesinambungan dengan mempertahankan pencahayaan, latar, dan gerak terakhir. \\
+\texttt{Native Audio \& Lip-Sync} & Otomatis di Veo 3/3.1 & Membangkitkan suara dialog dari teks bertanda kutip secara sinkron dengan artikulasi bibir dan efek ambien ruangan. \\
+\texttt{Negative Prompt} & Teks pengecualian & Menyebutkan elemen yang harus dihindari (misal artefak teks acak, perubahan kostum, blur berlebih, atau musik bawaan). \\
+\texttt{Number of Outputs / Seed} & Jumlah / angka seed & Menghasilkan beberapa kandidat variasi sekaligus atau menjaga determinisme komposisi saat melakukan iterasi \textit{prompt}. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Kontrol Parameter Produksi Suara (TTS) dan Musik (Lyria)
+
+Tabel III menyajikan sembilan parameter utama pada ruang kerja *Speech
+Generation* dan *Lyria Music* untuk mengontrol kualitas narasi serta keselarasan
+musik latar [@tts_docs; @lyria_docs].
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Kontrol Parameter Produksi Suara (Gemini TTS) dan Musik (Lyria)}
+\label{tab:media-audio-params}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{1.85in}p{1.25in}p{3.75in}@{}}
+\toprule
+\textbf{Parameter / Kontrol} & \textbf{Ruang Kerja} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{Single / Multi-Speaker} & Speech (TTS) & Memilih mode narasi satu pembicara (monolog) atau dialog interaktif dua pembicara dengan profil suara berbeda. \\
+\texttt{Voice Preset} & Speech (TTS) & Memilih karakter suara bawaan sesuai gender, rentang usia, warna vokal, dan kejelasan artikulasi. \\
+\texttt{Style Instruction} & Speech (TTS) & Arahan bahasa alami untuk nuansa penyampaian (misal tenang, antusias, formal akademik, atau bercerita santai). \\
+\texttt{Vocal Expression Tags} & Speech (TTS) & Penanda ekspresi dalam naskah seperti \texttt{<chuckle>}, \texttt{<sigh>}, atau \texttt{<gasp>} guna menambah naturalitas emosi. \\
+\texttt{Temperature (Audio)} & Speech (TTS) & Mengatur variasi intonasi dan penekanan kalimat; nilai sedang menjaga kestabilan konsistensi suara lintas segmen. \\
+\texttt{BPM (Tempo)} & Lyria Music & Mengunci kecepatan ketukan per menit (misal 85--95 BPM untuk latar monolog inspiratif yang tidak mengganggu wicara). \\
+\texttt{Musical Scale \& Key} & Lyria Music & Menetapkan tangga nada mayor/minor dan kunci nada agar nuansa musik cocok dengan suasana emosional video. \\
+\texttt{Instrument Weighting} & Lyria Music & Mengatur dominasi instrumen (misal piano lembut dan \textit{ambient strings} tanpa vokal agar tidak bertabrakan dengan monolog). \\
+\texttt{Download WAV / MP3} & Speech \& Lyria & Mengekspor berkas audio tanpa kompresi berlebih siap dicampur pada tahap \textit{audio ducking} di FFmpeg atau editor video. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Perintah Google GenAI SDK dan CLI FFmpeg untuk Produksi Media
+
+Untuk mengotomatisasi produksi media secara terprogram, Tabel IV merangkum
+sepuluh perintah inti pada **Google GenAI SDK** (`google-genai`) serta perintah
+CLI **FFmpeg** yang digunakan pada tahap ekstraksi *frame*, penyambungan klip,
+dan pencampuran audio [@genai_sdk; @ffmpeg_docs].
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Daftar Perintah Google GenAI SDK dan Utilitas CLI FFmpeg untuk Produksi Media}
+\label{tab:media-sdk-ffmpeg}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{2.50in}p{4.35in}@{}}
+\toprule
+\textbf{Perintah / Metode} & \textbf{Penjelasan Fungsi} \\
+\midrule
+\texttt{client.models.generate\_images()} & Membentuk citra rujukan atau \textit{character portrait} menggunakan \texttt{imagen-4.0-generate-001} lengkap dengan rasio aspek. \\
+\texttt{generate\_content(modalities=["IMAGE"])} & Menggunakan Gemini Native Image untuk menyunting citra secara iteratif sambil mempertahankan konsistensi subjek. \\
+\texttt{client.models.generate\_videos()} & Memulai pekerjaan asinkron pembangkitan video Veo 3/3.1 dengan masukan teks, gambar awal (\texttt{image}), atau video ekstensi. \\
+\texttt{client.operations.get(operation)} & Memantau status (\textit{polling}) pekerjaan generasi video hingga atribut \texttt{operation.done} bernilai benar. \\
+\texttt{client.files.download(file=...)} & Mengunduh berkas video MP4 hasil generasi Veo dari peladen Google ke penyimpanan lokal. \\
+\texttt{generate\_content(modalities=["AUDIO"])} & Membangkitkan narasi suara (TTS) berformat audio dari model Gemini dengan arahan gaya vokal. \\
+\texttt{client.interactions.create()} & Membentuk klip musik atau \textit{soundtrack} menggunakan model Lyria (\texttt{lyria-3-clip-preview}) dan mengunduh audionya. \\
+\texttt{ffmpeg -sseof -0.1 -i c1.mp4 -vframes 1} & Mengekstrak bingkai terakhir (\textit{last frame}) dari sebuah klip MP4 untuk dijadikan bingkai pembuka klip berikutnya. \\
+\texttt{ffmpeg -f concat -safe 0 -i list.txt} & Menggabungkan rangkaian 8 klip video monolog berurutan menjadi satu berkas video berdurasi penuh 60 detik. \\
+\texttt{ffmpeg ... amix / sidechaincompress} & Mencampur musik latar Lyria di bawah suara monolog dengan \textit{audio ducking} (-18 dB) agar artikulasi suara tetap dominan. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+# Contoh Penggunaan Praktis Media Production
+
+Beragam industri memanfaatkan kombinasi empat mesin media Google AI Studio
+untuk mempercepat siklus produksi konten. @fig-media-matrix memetakan komposisi
+kontribusi masing-masing model pada enam skenario penggunaan representatif,
+sementara lima contoh aplikasi (di luar studi kasus monolog 1 menit pada Bagian
+VI) diuraikan secara konkret di bawah ini.
+
+```{python}
+#| label: fig-media-matrix
+#| fig-cap: "Peta kontribusi modalitas model Google AI Studio (Imagen, Veo 3, Speech TTS, Lyria, dan Gemini) pada enam skenario produksi media nyata."
+#| echo: false
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+scenarios = [
+    "1. Monolog 1 Menit Lip-Sync",
+    "2. Iklan Produk & Packshot",
+    "3. Kuliah Mikro Ber-Avatar",
+    "4. Podcast Multi-Speaker",
+    "5. Pre-Viz Storyboard Film",
+    "6. Otomasi Konten SDK"
+]
+models = ["Gemini\nScript", "Imagen 4\nImage", "Veo 3\nVideo", "Speech\nTTS", "Lyria\nMusic"]
+
+# Role intensity: 0=Optional/None, 1=Supporting, 2=Core
+matrix = np.array([
+    [2, 2, 2, 1, 2],  # 1-min monologue
+    [1, 2, 2, 1, 2],  # Product ad
+    [2, 2, 2, 2, 1],  # Micro-lecture
+    [2, 1, 0, 2, 2],  # Multi-speaker podcast
+    [2, 2, 2, 0, 1],  # Film pre-viz
+    [2, 2, 2, 2, 1],  # SDK batch pipeline
+])
+
+fig, ax = plt.subplots(figsize=(3.45, 2.55), dpi=300)
+cmap = plt.matplotlib.colors.ListedColormap(["#F1F5F9", "#7DD3FC", "#00629B"])
+im = ax.imshow(matrix, cmap=cmap, aspect="auto", vmin=0, vmax=2)
+
+ax.set_xticks(np.arange(len(models)))
+ax.set_xticklabels(models, fontsize=6.4, fontweight="bold", color="#0F294A")
+ax.xaxis.tick_top()
+ax.set_yticks(np.arange(len(scenarios)))
+ax.set_yticklabels(scenarios, fontsize=6.5, color="#1E293B")
+
+labels_map = {0: "-", 1: "Bantu", 2: "Inti"}
+for i in range(matrix.shape[0]):
+    for j in range(matrix.shape[1]):
+        val = matrix[i, j]
+        tc = "#FFFFFF" if val == 2 else ("#0F294A" if val == 1 else "#94A3B8")
+        ax.text(j, i, labels_map[val], ha="center", va="center",
+                fontsize=6.0, fontweight="bold" if val == 2 else "normal", color=tc)
+
+ax.set_xticks(np.arange(-0.5, len(models), 1), minor=True)
+ax.set_yticks(np.arange(-0.5, len(scenarios), 1), minor=True)
+ax.grid(which="minor", color="#FFFFFF", linestyle="-", linewidth=1.4)
+ax.tick_params(which="minor", bottom=False, left=False, top=False)
+for spine in ax.spines.values():
+    spine.set_visible(False)
+
+plt.tight_layout(pad=0.35)
+plt.show()
+```
+
+1. **Iklan Produk Komersial (*Packshot* ke Video Sinematik)**: Desainer membuat
+   foto botol produk bertipografi label tajam dengan **Imagen 4**, kemudian
+   mengunggahnya sebagai *First Frame* ke **Veo 3** dengan arahan *"slow orbit
+   camera shot, golden hour studio reflections, crisp water splash foley"*
+   disertai musik berenergi dari **Lyria**.
+2. **Video Pembelajaran Mikro (*Micro-Learning*)**: Dosen menyiapkan potret
+   presenter konsisten dan menghasilkan seri penjelasan konsep 45--60 detik
+   berbahasa Indonesia yang jernih lengkap dengan *lip-sync* natif serta grafik
+   pendukung.
+3. **Podcast dan Drama Audio Multi-Speaker**: Produser audio memasukkan naskah
+   dialog dua narasumber ke **Speech Playground (Multi-Speaker)** lengkap dengan
+   penanda `<chuckle>` dan intonasi percakapan, lalu melapisi pembukaan dan
+   penutupan episode memakai *jingle* instrumental dari **Lyria**.
+4. **Pre-Visualization (*Pre-Viz*) Film Berbasis *First & Last Frame***:
+   Sutradara membuat bingkai awal dan akhir sebuah adegan aksi memakai Imagen 4,
+   lalu menggunakan fitur *First/Last Frame Interpolation* Veo 3 untuk menguji
+   gerak kamera dan tempo transisi sebelum syuting lapangan.
+5. **Otomasi Produksi Konten Massal via Google GenAI SDK**: Tim pemasaran
+   menjalankan skrip Python `google-genai` untuk membangkitkan puluhan variasi
+   visual produk dan cuplikan video vertikal `9:16` secara terprogram dari satu
+   katalog CSV.
+
+# Panduan Step-by-Step: Membuat Video Monolog 1 Menit dengan Lip-Sync
+
+Pembuatan video monolog berdurasi tepat **1 menit (60 detik)** dengan kualitas
+*lip-sync* yang alami membutuhkan strategi rekayasa khusus. Alasannya, satu
+panggilan inferensi dasar pada **Veo 3 / 3.1** menghasilkan klip berdurasi 4, 6,
+atau **8 detik**, dengan perpanjangan (*Video Extension*) bertahap sekitar 7
+detik per siklus [@veo_docs]. Oleh sebab itu, monolog 60 detik dibangun secara
+sistematis melalui **8 segmen berkesinambungan** (berdurasi 7--8 detik per
+segmen) menggunakan teknik **Master Character Portrait + Native Lip-Sync +
+Last-Frame Chaining / Video Extension + Lyria Audio Ducking**.
+
+@fig-60s-pipeline memperlihatkan arsitektur alur kerja delapan tahap secara
+menyeluruh, @fig-storyboard menyajikan *storyboard* visual 8 segmen beserta
+variasi *framing* kamera, dan @fig-timeline-gantt menampilkan diagram *timeline*
+multi-trek presisi dari detik `0:00` hingga `1:00`.
+
+```{python}
+#| label: fig-60s-pipeline
+#| fig-cap: "Arsitektur pipeline 8 tahap untuk memproduksi video monolog berdurasi 1 menit (60 detik) berkemampuan lip-sync menggunakan Google AI Studio dan FFmpeg."
+#| fig-env: "figure*"
+#| echo: false
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+
+fig, ax = plt.subplots(figsize=(6.8, 3.45), dpi=300)
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 52)
+ax.axis("off")
+
+ax.text(50, 49.5, "Step-by-Step Pipeline: 1-Minute Lip-Sync Monologue Video",
+        ha="center", va="center", fontsize=10.2, fontweight="bold", color="#0F294A")
+
+steps_top = [
+    ("1. Script & Timing", "Gemini writes 140-150\nwords split into 8 clips\n(7-8s / 17-20 words each)", "#0F294A"),
+    ("2. Master Portrait", "Imagen 4 generates\nhigh-res presenter in\nfixed studio lighting", "#00629B"),
+    ("3. Clip 1 (Veo 3)", "Image-to-Video from\nMaster Portrait + quoted\ndialogue (native lip-sync)", "#009CA6"),
+    ("4. Chain Clips 2-8", "Use Extend Video or\nextract last frame via\nFFmpeg for each cut", "#4F46E5"),
+]
+
+steps_bot = [
+    ("5. Lip-Sync QC", "Inspect phoneme sync,\nvoice timbre & face\nconsistency; regen if off", "#D97706"),
+    ("6. Music Bed", "Lyria generates 60s\ncalm instrumental bed\n(85-95 BPM, no vocals)", "#059669"),
+    ("7. FFmpeg Mixing", "Concat 8 clips + apply\n-18 dB audio ducking\n& smooth crossfades", "#00629B"),
+    ("8. Final Master", "Export 60s 1080p/4K\nMP4 + burn/attach\nSRT subtitles & review", "#0F294A"),
+]
+
+w, h = 21.0, 16.5
+xs = [2.5, 27.2, 51.9, 76.6]
+
+def draw_card(x, y, title, body, col):
+    card = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.15,rounding_size=0.8",
+                                  facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=1.0)
+    ax.add_patch(card)
+    hdr = patches.FancyBboxPatch((x, y + h - 4.2), w, 4.2, boxstyle="round,pad=0.0,rounding_size=0.7",
+                                 facecolor=col, edgecolor="none")
+    ax.add_patch(hdr)
+    ax.text(x + w / 2, y + h - 2.1, title, ha="center", va="center",
+            fontsize=6.5, fontweight="bold", color="#FFFFFF")
+    ax.text(x + w / 2, y + 6.0, body, ha="center", va="center",
+            fontsize=5.55, color="#1E293B", linespacing=1.35)
+
+# Draw top row (y=29)
+for x, (t, b, c) in zip(xs, steps_top):
+    draw_card(x, 29.0, t, b, c)
+
+# Draw bottom row (y=5)
+for x, (t, b, c) in zip(xs, steps_bot):
+    draw_card(x, 5.0, t, b, c)
+
+arr = dict(arrowstyle="-|>", color="#0F294A", lw=1.35, mutation_scale=9)
+for i in range(3):
+    ax.annotate("", xy=(xs[i + 1] - 0.3, 37.2), xytext=(xs[i] + w + 0.3, 37.2), arrowprops=arr)
+    ax.annotate("", xy=(xs[i + 1] - 0.3, 13.2), xytext=(xs[i] + w + 0.3, 13.2), arrowprops=arr)
+
+# Connector from Step 4 down and across to Step 5
+ax.plot([xs[3] + w / 2, xs[3] + w / 2, xs[0] + w / 2], [28.7, 25.0, 25.0],
+        color="#0F294A", lw=1.25, linestyle="--")
+ax.annotate("", xy=(xs[0] + w / 2, 21.8), xytext=(xs[0] + w / 2, 25.0), arrowprops=arr)
+ax.text(50, 26.2, "All 8 lip-synced segments generated (60s raw footage)",
+        ha="center", va="center", fontsize=5.8, fontweight="bold", color="#00629B",
+        bbox=dict(boxstyle="round,pad=0.2", facecolor="#FFFFFF", edgecolor="#BAE6FD", lw=0.7))
+
+plt.tight_layout(pad=0.2)
+plt.show()
+```
+
+```{python}
+#| label: fig-storyboard
+#| fig-cap: "Blueprint storyboard 8 segmen untuk video monolog 1 menit (0:00 hingga 1:00) yang menjaga konsistensi karakter, variasi framing kamera, dan rantai transisi lip-sync."
+#| fig-env: "figure*"
+#| echo: false
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import numpy as np
+
+fig, ax = plt.subplots(figsize=(6.8, 3.85), dpi=300)
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 58)
+ax.axis("off")
+
+ax.text(50, 55.6, "8-Segment Storyboard Blueprint for a 1-Minute Lip-Sync Monologue",
+        ha="center", va="center", fontsize=10.2, fontweight="bold", color="#0F294A")
+
+panels = [
+    ("0:00-0:08 | Hook", "Medium Shot", "Open welcome gesture\n+ warm eye contact", "#0F294A", 1.0, 0.0),
+    ("0:08-0:15 | Context", "Medium Shot", "State core challenge\nwith steady posture", "#00629B", 1.0, 0.2),
+    ("0:15-0:23 | Core Idea", "Med. Close-Up", "Slight push-in to\nemphasize AI Studio", "#009CA6", 1.18, 0.0),
+    ("0:23-0:30 | Evidence", "Close-Up", "Clear facial articulation\nfor key Lip-Sync lines", "#4F46E5", 1.32, -0.1),
+    ("0:30-0:38 | Demo Flow", "Slight Angle", "Subtle 10 deg turn\nexplaining 4 engines", "#00629B", 1.05, 0.6),
+    ("0:38-0:45 | Impact", "Medium Shot", "Confident hand cue\non production speed", "#059669", 1.0, -0.3),
+    ("0:45-0:53 | Reflection", "Med. Close-Up", "Calm nod on ethics &\nSynthID transparency", "#009CA6", 1.15, 0.0),
+    ("0:53-1:00 | Closing", "Medium Shot", "Warm smile & closing\ncall-to-action", "#0F294A", 1.0, 0.0),
+]
+
+pw, ph = 22.0, 21.8
+cols_x = [2.2, 26.8, 51.4, 76.0]
+rows_y = [29.2, 4.2]
+
+for idx, (hdr_txt, shot, note, col, zoom, shift) in enumerate(panels):
+    r = idx // 4
+    c = idx % 4
+    x = cols_x[c]
+    y = rows_y[r]
+
+    # Card outer
+    ax.add_patch(patches.FancyBboxPatch((x, y), pw, ph, boxstyle="round,pad=0.1,rounding_size=0.7",
+                                        facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.9))
+    # Header bar
+    ax.add_patch(patches.FancyBboxPatch((x, y + ph - 3.6), pw, 3.6, boxstyle="round,pad=0.0,rounding_size=0.6",
+                                        facecolor=col, edgecolor="none"))
+    ax.text(x + pw / 2, y + ph - 1.8, hdr_txt, ha="center", va="center",
+            fontsize=5.6, fontweight="bold", color="#FFFFFF")
+
+    # Cinema 16:9 viewport
+    vx, vy, vw, vh = x + 1.0, y + 6.4, pw - 2.0, 11.0
+    ax.add_patch(patches.Rectangle((vx, vy), vw, vh, facecolor="#E2E8F0", edgecolor="#94A3B8", lw=0.6))
+    # Subtle rule-of-thirds guides
+    ax.plot([vx + vw / 3, vx + vw / 3], [vy, vy + vh], color="#CBD5E1", lw=0.4, ls=":")
+    ax.plot([vx + 2 * vw / 3, vx + 2 * vw / 3], [vy, vy + vh], color="#CBD5E1", lw=0.4, ls=":")
+    ax.plot([vx, vx + vw], [vy + vh * 0.62, vy + vh * 0.62], color="#CBD5E1", lw=0.4, ls=":")
+
+    # Studio bookshelf silhouette on left background
+    ax.add_patch(patches.Rectangle((vx + 0.8, vy + 1.5), 3.2, 8.0, facecolor="#CBD5E1", alpha=0.6))
+    # Presenter stylized figure (consistent dark navy blazer + head)
+    cx = vx + vw / 2 + shift * 1.4
+    head_r = 1.65 * zoom
+    ax.add_patch(patches.Circle((cx, vy + 7.2), head_r, facecolor="#0F294A", alpha=0.88))
+    body_w = 5.6 * zoom
+    body_h = 4.6 * zoom
+    ax.add_patch(patches.FancyBboxPatch((cx - body_w / 2, vy + 0.3), body_w, min(body_h, 5.2),
+                                        boxstyle="round,pad=0.05,rounding_size=1.0",
+                                        facecolor="#1E3A5F", edgecolor="none"))
+    # Shot badge
+    ax.text(vx + 0.6, vy + vh - 1.2, shot, ha="left", va="center", fontsize=4.6,
+            fontweight="bold", color="#0F294A",
+            bbox=dict(boxstyle="round,pad=0.12", facecolor="#FFFFFF", alpha=0.88, edgecolor="none"))
+
+    # Mini lip-sync waveform strip at bottom of viewport
+    wx = np.linspace(vx + 0.8, vx + vw - 0.8, 45)
+    wy = vy + 1.2 + 0.55 * np.sin(wx * 2.5 + idx) * np.cos(wx * 0.8)
+    ax.plot(wx, wy, color="#009CA6", lw=0.75)
+
+    # Note text below viewport
+    ax.text(x + pw / 2, y + 3.1, note, ha="center", va="center", fontsize=5.1, color="#334155", linespacing=1.25)
+
+    # Chaining arrow to next panel
+    if c < 3:
+        ax.annotate("", xy=(cols_x[c + 1] - 0.2, y + ph / 2), xytext=(x + pw + 0.2, y + ph / 2),
+                    arrowprops=dict(arrowstyle="-|>", color="#64748B", lw=0.9, mutation_scale=7))
+
+# Row 1 -> Row 2 arrow
+ax.text(50, 27.1, "Last-Frame Handoff / Video Extension continues seamlessly from Segment 4 to Segment 5",
+        ha="center", va="center", fontsize=5.3, style="italic", color="#00629B")
+
+plt.tight_layout(pad=0.2)
+plt.show()
+```
+
+```{python}
+#| label: fig-timeline-gantt
+#| fig-cap: "Diagram timeline multi-trek produksi monolog 60 detik memperlihatkan sinkronisasi 8 klip video Veo 3/3.1, trek dialog lip-sync (~145 kata), musik latar Lyria (-18 dB audio ducking), serta trek subtitel."
+#| fig-env: "figure*"
+#| echo: false
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import numpy as np
+
+fig, ax = plt.subplots(figsize=(6.8, 2.75), dpi=300)
+
+segments = [
+    (0, 8, "C1: Hook"),
+    (8, 7, "C2: Context"),
+    (15, 8, "C3: Core"),
+    (23, 7, "C4: Evid."),
+    (30, 8, "C5: Demo"),
+    (38, 7, "C6: Impact"),
+    (45, 8, "C7: Refl."),
+    (53, 7, "C8: Close"),
+]
+
+# Track 3 (top): Video Track (Veo 3/3.1)
+for idx, (s, d, lbl) in enumerate(segments):
+    col = "#00629B" if idx % 2 == 0 else "#0284C7"
+    ax.barh(3, d - 0.25, left=s, height=0.62, color=col, edgecolor="#FFFFFF", lw=0.8)
+    ax.text(s + d / 2, 3, lbl, ha="center", va="center", fontsize=5.5, color="#FFFFFF", fontweight="bold")
+    if idx > 0:
+        ax.plot([s, s], [2.58, 3.42], color="#F59E0B", lw=1.2, ls="--")
+
+# Track 2: Native Lip-Sync Dialogue Track
+for idx, (s, d, _) in enumerate(segments):
+    ax.barh(2, d - 0.5, left=s + 0.2, height=0.55, color="#009CA6", alpha=0.88, edgecolor="#FFFFFF", lw=0.6)
+    ax.text(s + d / 2, 2, f"~{int(d*2.4)} kata", ha="center", va="center", fontsize=5.2, color="#FFFFFF")
+
+# Track 1: Lyria Background Music (Audio Ducking)
+ax.barh(1, 3.0, left=0, height=0.52, color="#059669", alpha=0.9)
+ax.barh(1, 53.0, left=3.0, height=0.32, color="#10B981", alpha=0.72)
+ax.barh(1, 4.0, left=56.0, height=0.52, color="#059669", alpha=0.9)
+ax.text(1.5, 1, "Intro", ha="center", va="center", fontsize=4.8, color="#FFFFFF", fontweight="bold")
+ax.text(29.5, 1, "Lyria Instrumental Bed (Audio Ducking: -18 dB di bawah suara monolog)",
+        ha="center", va="center", fontsize=5.5, color="#064E3B", fontweight="bold")
+ax.text(58.0, 1, "Outro", ha="center", va="center", fontsize=4.6, color="#FFFFFF", fontweight="bold")
+
+# Track 0: Subtitles & Post-Production
+ax.barh(0, 60.0, left=0, height=0.42, color="#4F46E5", alpha=0.82)
+ax.text(30.0, 0, "SRT Subtitles + 0.15s Audio Crossfade + Loudness Normalization (-14 LUFS) + SynthID",
+        ha="center", va="center", fontsize=5.5, color="#FFFFFF", fontweight="bold")
+
+ax.set_yticks([0, 1, 2, 3])
+ax.set_yticklabels([
+    "Post & Subtitel",
+    "Musik (Lyria)",
+    "Dialog Lip-Sync",
+    "Video (Veo 3/3.1)"
+], fontsize=6.6, fontweight="bold", color="#0F294A")
+ax.set_xlim(0, 60)
+ax.set_xticks(np.arange(0, 65, 5))
+ax.set_xticklabels([f"0:{t:02d}" if t < 60 else "1:00" for t in np.arange(0, 65, 5)], fontsize=6.4, color="#334155")
+ax.set_xlabel("Garis Waktu Produksi (menit:detik) — Garis putus-putus kuning menandai titik Last-Frame Handoff / Extension",
+              fontsize=6.4, color="#334155")
+ax.grid(axis="x", linestyle=":", alpha=0.45, color="#94A3B8")
+ax.set_axisbelow(True)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+ax.set_title("Multi-Track Production Timeline — Video Monolog 1 Menit (60 Detik)",
+             fontsize=9.2, fontweight="bold", color="#0F294A", pad=8)
+
+plt.tight_layout(pad=0.3)
+plt.show()
+```
+
+## Blueprint Naskah 8 Segmen (Total 60 Detik)
+
+Aturan emas untuk *lip-sync* alami pada bahasa Indonesia adalah kecepatan bicara
+**2,2 hingga 2,5 kata per detik**, atau sekitar **140--150 kata** untuk total 60
+detik (~17--20 kata per segmen 8 detik). Jika dialog dalam satu klip terlalu
+padat, artikulasi bibir akan tampak tergesa-gesa atau terpotong di akhir klip.
+Tabel V menyajikan *blueprint* lengkap delapan segmen monolog berdurasi tepat 1
+menit.
+
+```{=latex}
+\begin{table*}
+\centering
+\caption{Blueprint Produksi Video Monolog 1 Menit (8 Segmen x 7--8 Detik = 60 Detik)}
+\label{tab:monologue-60s}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.85in}p{0.75in}p{2.95in}p{1.20in}p{1.05in}@{}}
+\toprule
+\textbf{Segmen} & \textbf{Babak} & \textbf{Teks Dialog Monolog (Lip-Sync)} & \textbf{Framing Kamera} & \textbf{Penyambungan} \\
+\midrule
+1 (\texttt{0:00--0:08}) & Hook & ``Pernahkah Anda membayangkan membuat video studio lengkap hanya dari satu baris teks di peramban?'' & Medium Shot, gestur tangan terbuka & Image-to-Video dari \texttt{master.jpg} \\
+2 (\texttt{0:08--0:15}) & Context & ``Selama ini produksi video edukasi menuntut kamera mahal, pencahayaan rumit, dan waktu sunting panjang.'' & Medium Shot, ekspresi reflektif & Extend / Last Frame Klip 1 \\
+3 (\texttt{0:15--0:23}) & Core Idea & ``Kini Google AI Studio menyatukan Imagen, Veo tiga, Speech, dan Lyria dalam satu ruang kerja terpadu.'' & Medium Close-Up, dorongan halus & Extend / Last Frame Klip 2 \\
+4 (\texttt{0:23--0:30}) & Evidence & ``Melalui Veo tiga, gerakan bibir, intonasi suara, dan suasana ruangan disintesis serentak dalam satu langkah.'' & Close-Up, kontak mata tegas & Extend / Last Frame Klip 3 \\
+5 (\texttt{0:30--0:38}) & Demo Flow & ``Kita cukup mengunci potret karakter utama, menulis naskah dialog bertanda kutip, lalu menyambung tiap klip.'' & Slight Angle (10$^\circ$), gestur menunjuk & Extend / Last Frame Klip 4 \\
+6 (\texttt{0:38--0:45}) & Impact & ``Hasilnya, pengajar dan kreator dapat merilis materi berkualitas siaran dalam hitungan menit, bukan pekan.'' & Medium Shot, nada antusias & Extend / Last Frame Klip 5 \\
+7 (\texttt{0:45--0:53}) & Reflection & ``Setiap berkas tetap menyematkan SynthID agar transparansi dan etika publikasi konten AI selalu terjaga.'' & Medium Close-Up, anggukan tenang & Extend / Last Frame Klip 6 \\
+8 (\texttt{0:53--1:00}) & Closing & ``Mari mulai berkarya di Google AI Studio hari ini dan ubah ide Anda menjadi cerita visual.'' & Medium Shot, senyum penutup & Extend / Last Frame Klip 7 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+```
+
+## Prosedur Step-by-Step (8 Langkah Praktis)
+
+### Langkah 1: Penulisan Naskah Terukur di *Playground* (Gemini)
+
+Buka **Playground** di `aistudio.google.com`, pilih `gemini-2.5-pro`, lalu minta
+Gemini menulis naskah monolog berdurasi tepat 60 detik (140--150 kata) yang
+dipecah menjadi 8 segmen berdurasi 7--8 detik. Pastikan setiap kalimat berakhir
+pada tanda titik yang tuntas agar tidak ada kata terpotong di batas segmen.
+
+### Langkah 2: Pembuatan *Master Character Portrait* (Imagen 4)
+
+Pindah ke **Generate Media $\rightarrow$ Image (Imagen 4)**, atur rasio aspek
+`16:9`, dan buat potret presenter dengan pencahayaan studio stabil sebagai
+jangkar identitas visual seluruh video:
+
+```text
+Photorealistic 16:9 medium shot portrait
+of an Indonesian male lecturer in his 40s
+wearing a dark navy blazer and white shirt,
+seated in a bright modern campus studio
+with soft bookshelves bokeh, warm key light,
+neutral friendly expression, looking into
+camera, 50mm lens, crisp focus.
+```
+
+Unduh hasil terbaik sebagai `master_portrait.jpg`. Hindari latar yang bergerak
+cepat atau pola pakaian bergaris halus agar kompresi video tidak berkedip.
+
+### Langkah 3: Pembangkitan Klip 1 dengan *Native Lip-Sync* (Veo 3 / 3.1)
+
+Masuk ke **Generate Media $\rightarrow$ Video (Veo 3 / 3.1)**, unggah
+`master_portrait.jpg` ke slot **First Frame / Reference Image**, atur `Aspect
+Ratio = 16:9`, `Resolution = 1080p`, `Duration = 8s`, dan aktifkan audio natif.
+Tuliskan *prompt* dengan **dialog diapit tanda kutip ganda** serta sertakan
+larangan musik latar bawaan agar tidak berbenturan dengan trek Lyria nanti:
+
+```text
+Medium shot of the lecturer from the
+reference image in the same campus studio.
+He maintains steady eye contact with the
+camera, smiles warmly, uses subtle open-hand
+gestures, and speaks clearly in Indonesian:
+"Pernahkah Anda membayangkan membuat video
+studio lengkap hanya dari satu baris teks
+di peramban?"
+Clean studio room tone, clear warm male
+voice, natural lip-sync, no background
+music, no on-screen subtitles.
+```
+
+### Langkah 4: Penyambungan Klip 2 hingga Klip 8 (*Video Extension* / *Last-Frame Chaining*)
+
+Untuk meneruskan monolog hingga genap 60 detik tanpa lompatan visual, tersedia
+dua metode yang dapat dikombinasikan:
+
+- **Metode A --- Tombol *Extend Video* di Portal**: langsung klik **Extend
+  Video** pada klip terakhir di Google AI Studio, lalu masukkan teks dialog
+  segmen berikutnya (Tabel V). Metode ini paling cepat menjaga kelanjutan gerak.
+- **Metode B --- *Last-Frame Chaining* Terprogram (SDK + FFmpeg)**: ekstrak
+  bingkai terakhir dari `clip_01.mp4` dengan perintah FFmpeg berikut, lalu
+  umpankan `last_01.jpg` sebagai `image` (bingkai awal) pada panggilan Veo 3
+  berikutnya:
+
+```bash
+ffmpeg -sseof -0.1 -i clip_01.mp4 \
+  -update 1 -vframes 1 last_01.jpg
+```
+
+Alur otomatisasi penyambungan seluruh delapan segmen menggunakan Google GenAI
+SDK dirangkum pada Algoritma 1 dan cuplikan skrip Python berikut [@veo_docs;
+@genai_sdk]:
+
+```{=latex}
+\begin{algorithm}[H]
+\caption{Chaining Produksi Video Monolog 60 Detik dengan Lip-Sync.}\label{alg:monologue}
+\begin{algorithmic}
+\STATE \textbf{Input:} \texttt{master.jpg}, daftar 8 dialog $S = [s_1, \ldots, s_8]$
+\STATE $I_{\text{curr}} \gets \texttt{master.jpg}$
+\FOR{$k = 1$ \textbf{to} $8$}
+  \STATE Susun prompt $P_k$ berisi arahan kamera + dialog $s_k$
+  \STATE $V_k \gets \text{Veo3\_Generate}(P_k, \text{first\_frame}=I_{\text{curr}}, \text{dur}=8\text{s})$
+  \IF{kualitas \textit{lip-sync} atau suara $V_k$ kurang sinkron}
+    \STATE Ulangi generasi $V_k$ dengan penyesuaian jeda kalimat
+  \ENDIF
+  \STATE $I_{\text{curr}} \gets \text{FFmpeg\_ExtractLastFrame}(V_k)$
+\ENDFOR
+\STATE $M \gets \text{Lyria\_Generate}(\text{"calm studio score, 90 BPM, 60s"})$
+\STATE $V_{\text{final}} \gets \text{FFmpeg\_ConcatAndDuck}([V_1,\ldots,V_8], M, -18\text{ dB})$
+\STATE \textbf{return} $V_{\text{final}}$ (60 detik, 1080p/4K, MP4)
+\end{algorithmic}
+\end{algorithm}
+```
+
+```python
+import time
+from google import genai
+from google.genai import types
+
+client = genai.Client()
+
+def render_clip(prompt, img_path, out_mp4):
+    img = types.Image.from_file(
+        location=img_path
+    )
+    op = client.models.generate_videos(
+        model="veo-3.1-generate-preview",
+        prompt=prompt,
+        image=img,
+        config=types.GenerateVideosConfig(
+            aspect_ratio="16:9",
+            duration_seconds=8,
+        ),
+    )
+    while not op.done:
+        time.sleep(10)
+        op = client.operations.get(op)
+
+    vid = op.response.generated_videos[0]
+    client.files.download(file=vid.video)
+    vid.video.save(out_mp4)
+```
+
+### Langkah 5: Kendali Mutu (*Quality Control*) Lip-Sync dan Kontinuitas
+
+Putar masing-masing klip `clip_01.mp4` sampai `clip_08.mp4`. Periksa empat
+kriteria: (1) ketepatan bukaan mulut pada vokal dan konsonan bilabial (`p`, `b`,
+`m`), (2) konsistensi warna suara (*timbre*) presenter antarklip, (3) tidak ada
+kata yang terpotong di detik terakhir, serta (4) stabilitas wajah, kacamata, dan
+latar belakang. Jika satu segmen kurang tepat, cukup regenerasi segmen tersebut
+saja tanpa mengulang segmen lainnya.
+
+### Langkah 6: Pembuatan Musik Latar 60 Detik (Lyria)
+
+Buka **Generate Media $\rightarrow$ Music (Lyria)** dan masukkan deskripsi
+musik instrumental halus tanpa vokal agar tidak bersaing dengan frekuensi suara
+monolog:
+
+```text
+Warm minimalist corporate-academic
+background music, soft felt piano and
+subtle ambient cello pads, 88 BPM,
+C major, calm inspiring mood, strictly
+instrumental, no vocals, 60 seconds.
+```
+
+Unduh berkas musik sebagai `music_bed.mp3`.
+
+### Langkah 7: Penyatuan Klip dan *Audio Ducking* (FFmpeg)
+
+Buat berkas daftar klip `clips.txt` berisi `file 'clip_01.mp4'` hingga
+`file 'clip_08.mp4'`, gabungkan seluruh segmen video, lalu campurkan
+`music_bed.mp3` pada level `-18 dB` di bawah suara monolog dengan *fade-in* dan
+*fade-out* halus menggunakan FFmpeg [@ffmpeg_docs]:
+
+```bash
+# 1. Gabungkan 8 klip (durasi ~60 detik)
+ffmpeg -f concat -safe 0 -i clips.txt \
+  -c:v libx264 -crf 18 -c:a aac \
+  monolog_raw.mp4
+
+# 2. Campur musik latar (-18 dB) & trim 60s
+ffmpeg -i monolog_raw.mp4 -i music_bed.mp3 \
+  -filter_complex \
+  "[1:a]volume=0.12,afade=t=in:d=2,\
+afade=t=out:st=56:d=4[bgm];\
+[0:a][bgm]amix=inputs=2:duration=first[a]" \
+  -map 0:v -map "[a]" -t 60 \
+  -c:v copy -c:a aac -b:a 192k \
+  monolog_60s_final.mp4
+```
+
+### Langkah 8: Finalisasi Subtitel (SRT) dan Publikasi
+
+Sebagai tahap akhir, unggah `monolog_60s_final.mp4` kembali ke **Playground
+(Gemini)** dengan *prompt* `"Transkripsikan video ini menjadi format subtitel
+SRT akurat dengan timestamp milidetik"`. Simpan hasilnya sebagai `monolog.srt`
+untuk dilampirkan di YouTube, LMS kampus, atau ditanamkan permanen (*hardsub*)
+via FFmpeg.
+
+# Kesimpulan
+
+Suite **Media Production (*Generate Media*)** di Google AI Studio mengubah cara
+kreator, akademisi, dan pengembang memproduksi aset visual dan audiovisual.
+Dengan menyatukan **Imagen 4**, **Gemini Native Image**, **Veo 3 / 3.1** (audio
+dan *lip-sync* natif), **Speech / Gemini TTS**, serta **Lyria** dalam satu
+portal yang terhubung ke **Google GenAI SDK**, proses produksi yang sebelumnya
+memerlukan studio penuh kini dapat dieksekusi secara iteratif dan terprogram.
+Melalui strategi delapan tahap---penulisan skrip terukur 140--150 kata,
+penguncian *Master Character Portrait*, generasi dialog *lip-sync* berantai
+melalui *Video Extension* atau *Last-Frame Chaining*, penambahan musik latar
+Lyria, serta pencampuran *audio ducking* memakai FFmpeg---video monolog
+berdurasi 1 menit yang konsisten, ekspresif, dan siap tayang dapat diproduksi
+secara efisien dan terverifikasi **SynthID**.
+
+# Ucapan Terima Kasih {.unnumbered}
+
+Dokumen ini disusun menggunakan sistem publikasi ilmiah Quarto dan ekstensi
+format IEEE berbasis kelas `IEEEtran.cls` (v1.8b) [@quarto_docs; @shell_ieeetran],
+dengan merujuk pada dokumentasi resmi Google AI Studio, Veo, Imagen, Gemini TTS,
+Lyria, dan FFmpeg [@gais_portal; @veo_docs; @imagen_docs; @tts_docs;
+@lyria_docs; @ffmpeg_docs].
