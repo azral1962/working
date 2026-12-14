@@ -226,17 +226,17 @@ settings = [
     ("Aspect Ratio", "16:9 Landscape"),
     ("Resolution", "1080p / 4K"),
     ("Duration", "8 seconds"),
-    ("Audio & Lip-Sync", "ON (Native)"),
+    ("Lip-Sync Audio", "ON (Native)"),
     ("Watermark", "SynthID"),
 ]
 for idx, (k, v) in enumerate(settings):
     yy = 35.2 - idx * 4.1
-    ax.text(64.3, yy, k, fontsize=5.2, color="#475569")
-    badge = patches.FancyBboxPatch((72.8, yy - 1.1), 9.6, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4",
+    ax.text(64.2, yy, k, fontsize=5.0, color="#475569")
+    badge = patches.FancyBboxPatch((73.4, yy - 1.1), 9.1, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4",
                                    facecolor="#E0F2FE" if idx in (0, 4) else "#FFFFFF",
                                    edgecolor="#94A3B8", linewidth=0.5)
     ax.add_patch(badge)
-    ax.text(77.6, yy + 0.05, v, ha="center", va="center", fontsize=5.0,
+    ax.text(77.95, yy + 0.05, v, ha="center", va="center", fontsize=4.9,
             fontweight="bold" if idx in (0, 4) else "normal", color="#0F294A")
 
 ext_btn = patches.FancyBboxPatch((64.3, 9.2), 17.8, 2.8, boxstyle="round,pad=0.1,rounding_size=0.5",
@@ -567,7 +567,7 @@ scenarios = [
     "5. Pre-Viz Storyboard Film",
     "6. Otomasi Konten SDK"
 ]
-models = ["Gemini\nScript", "Imagen 4\nImage", "Veo 3\nVideo", "Speech\nTTS", "Lyria\nMusic"]
+models = ["Gemini\nScript", "Imagen\nImage", "Veo 3\nVideo", "Speech\nTTS", "Lyria\nMusic"]
 
 # Role intensity: 0=Optional/None, 1=Supporting, 2=Core
 matrix = np.array([
@@ -584,7 +584,7 @@ cmap = plt.matplotlib.colors.ListedColormap(["#F1F5F9", "#7DD3FC", "#00629B"])
 im = ax.imshow(matrix, cmap=cmap, aspect="auto", vmin=0, vmax=2)
 
 ax.set_xticks(np.arange(len(models)))
-ax.set_xticklabels(models, fontsize=6.4, fontweight="bold", color="#0F294A")
+ax.set_xticklabels(models, fontsize=5.8, fontweight="bold", color="#0F294A")
 ax.xaxis.tick_top()
 ax.set_yticks(np.arange(len(scenarios)))
 ax.set_yticklabels(scenarios, fontsize=6.5, color="#1E293B")
@@ -1075,12 +1075,14 @@ ffmpeg -f concat -safe 0 -i clips.txt \
   -c:v libx264 -crf 18 -c:a aac \
   monolog_raw.mp4
 
-# 2. Campur musik latar (-18 dB) & trim 60s
-ffmpeg -i monolog_raw.mp4 -i music_bed.mp3 \
+# 2. Campur musik (-18 dB) & trim 60s
+ffmpeg -i monolog_raw.mp4 \
+  -i music_bed.mp3 \
   -filter_complex \
   "[1:a]volume=0.12,afade=t=in:d=2,\
 afade=t=out:st=56:d=4[bgm];\
-[0:a][bgm]amix=inputs=2:duration=first[a]" \
+[0:a][bgm]amix=inputs=2:\
+duration=first[a]" \
   -map 0:v -map "[a]" -t 60 \
   -c:v copy -c:a aac -b:a 192k \
   monolog_60s_final.mp4
